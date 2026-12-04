@@ -2,7 +2,9 @@
 
 **Your sAVAX becomes AVAX now, not after BENQI's 48-hour unstaking queue. Depositors who take on the wait earn the fee.**
 
-**Status:** working end to end on Avalanche Fuji. Live demo: https://wicket-rust.vercel.app. On Fuji, BENQI's sAVAX is a declared mock (see section 13).
+**Status:** working end to end on Avalanche Fuji. Live demo: https://wicket-rust.vercel.app
+
+**Real vs mocked:** on Fuji, the vault ([`ExitVault`](https://testnet.snowtrace.io/address/0x96fcdd8936ef8b54654f060b2d7d1f45116600c5), verified source), WAVAX, the fee and the depositor shares are real. Only BENQI's sAVAX and its unstaking queue are a declared mock ([`MockStakedAvax`](https://testnet.snowtrace.io/address/0xea0610d499baddbbe37041dff8b2f54cb2365271)), because BENQI is not on Fuji. A mainnet-fork test runs the same vault code against real BENQI.
 
 <!-- Optional: a logo or a hero screenshot. Put images in docs/assets/. -->
 <!-- ![Screenshot](docs/assets/hero.png) -->
@@ -17,14 +19,14 @@
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
 | **Challenge / track** | Lending & Yield |
-| **Short description** | TODO: 2 to 3 sentences. The problem, what you built, why it matters. |
+| **Short description** | sAVAX is BENQI's liquid staking token on Avalanche. Turning it back into AVAX means waiting 48 hours in BENQI's unstaking queue, or selling on a DEX, where a large sale moves the price. Wicket is a vault that buys sAVAX at BENQI's own rate minus a fee (0.066% for the 48-hour wait, up to 0.16% more when the vault is busy), pays AVAX in the same transaction and waits in BENQI's queue itself; depositors supply the AVAX and earn the fee. |
 | **Repository** | https://github.com/mrvipek259-ui/wicket |
 | **Live demo** | https://wicket-rust.vercel.app |
 | **Demo video** | TODO: 2.5 minutes at most (YouTube, Loom, Drive with public access) |
-| **Pitch deck** | TODO: link with public access, or "N/A" (optional) |
+| **Pitch deck** | N/A |
 | **Network** | Avalanche Fuji (43113) |
 | **L1 bonus claimed** | No |
-| **Tech stack** | TODO: one line, e.g. Solidity, Foundry, Next.js, viem, Chainlink |
+| **Tech stack** | Solidity, Foundry, OpenZeppelin ERC-4626, Next.js, wagmi, viem, Tailwind CSS, Vercel |
 | **Team** | [Marwa İpek](#14-team), solo builder |
 | **Status** | Working end to end on Fuji. BENQI's sAVAX is a declared mock there, because BENQI is not on Fuji ([section 13](#13-what-works-what-does-not)) |
 
@@ -40,18 +42,19 @@ list them if you used them.
 
 **Partner(s) of this event:** Avalanche (main). DT Cloud and Boundless (supporters).
 
-**Did you use the partner's products?** TODO: Yes / No. If no, one line on why.
+**Did you use the partner's products?** Yes: Avalanche C-Chain (Fuji for the contracts, mainnet read-only for BENQI) and the Core wallet. DT Cloud and Boundless: no, because Wicket has no backend and no AI component.
 
-**What Avalanche does in this product:** TODO: the feature that relies on it.
+**What Avalanche does in this product:** Wicket is built around an Avalanche-native asset. sAVAX is BENQI's liquid staking token: you stake AVAX through BENQI and receive sAVAX, whose value in AVAX grows with staking rewards. About 23.56 million AVAX are staked through it (`totalPooledAvax()` on [BENQI's sAVAX contract](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE), read on 4 Dec 2026). The vault calls that contract on C-Chain directly: it prices sAVAX with BENQI's `getPooledAvaxByShares` and `cooldownPeriod`, queues it with `requestUnlock` and collects the AVAX with `redeem`. Sellers are paid in native AVAX.
 
-**What you would lose on another EVM chain:** TODO: one or two concrete points, or "Nothing specific; we chose it because …".
+**What you would lose on another EVM chain:** the product itself. sAVAX and BENQI's unstaking queue exist only on Avalanche C-Chain, so elsewhere there is nothing to buy and no queue to wait in. The pattern (buy a liquid staking token at its issuer's rate, then wait in the issuer's queue) could be rebuilt for another chain's token, but that would be a different integration.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
-| Avalanche | TODO: e.g. C-Chain, own L1, ICM, ICTT, Builder Console, Avalanche MCP | TODO: the feature that relies on it | TODO: Core (the project does not work without it) / Supporting / Minor |
-| TODO | TODO | TODO | TODO |
+| Avalanche | C-Chain (Fuji testnet) | Hosts `ExitVault` and the mock; every sale, deposit and collect is a Fuji transaction | Core |
+| Avalanche (ecosystem) | BENQI liquid staking (sAVAX) on C-Chain | The asset Wicket buys and the queue it waits in. Mocked on Fuji; real in the mainnet-fork test (`test_sellQueueCollect_onRealBenqi`); the frontend reads BENQI's live `cooldownPeriod()` from mainnet, read-only | Core |
+| Avalanche | Core wallet | The wallet the frontend was tested with on Fuji: a full sale, then Collect | Supporting |
 
-**Bonus tasks attempted:** TODO: "L1 bonus" (details in section 3.3), or "None".
+**Bonus tasks attempted:** None.
 
 ## 3. Onchain deployments
 
@@ -106,27 +109,35 @@ An idea you had earlier is fine. Open-source libraries, frameworks and
 starter kits are fine; list them. AI use is unlimited; say how you used it.
 -->
 
-- **First commit of the project:** TODO: date and time, with timezone (after kickoff)
-- **Open-source libraries / starter kits:** TODO: name and link, e.g. OpenZeppelin, `forge init`, `create-next-app`. Or "None".
-- **How you used AI:** TODO: which tools (e.g. Claude Code with the Avalanche MCP server, Cursor, Codex) and what for (contracts, tests, frontend, docs, debugging).
+- **First commit of the project:** 4 Dec 2026, 13:26 TRT (UTC+3), [`72e459a`](https://github.com/mrvipek259-ui/wicket/commit/72e459ae503dfcfc37af08c1e617560960bdbaeb). The three commits before it (30 Nov 2026) are the event template's. Both contracts were deployed on 4 Dec 2026 (section 3.1).
+- **Open-source libraries / starter kits:** [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) v5.7.0 (`ERC4626`, `ERC20`, `SafeERC20`, `Math`, `ReentrancyGuard`), [forge-std](https://github.com/foundry-rs/forge-std), `create-next-app` (Next.js 16 with Tailwind CSS), [wagmi](https://wagmi.sh), [viem](https://viem.sh) and TanStack Query. BENQI's interface (`IStakedAvax`) was written from BENQI's verified source; no BENQI code was copied.
+- **How you used AI:** Claude Code wrote the contracts, the Foundry tests, the deploy script, the frontend and this README, and read BENQI's verified source and mainnet state with read-only calls. Every deployment, onchain transaction and push needed the builder's explicit approval.
 
 ---
 
 ## 5. Problem
 
-TODO: Who has this problem, how they deal with it today, and why that is not good enough. Concrete beats general: one real scenario is better than three abstract claims.
+An sAVAX holder who needs AVAX today, to repay a loan, unwind a leveraged position or take another trade, has two ways out:
+
+1. **Wait in BENQI's unstaking queue.** `requestUnlock` burns the sAVAX and fixes the AVAX amount, which can be claimed after `cooldownPeriod()`, 172,800 seconds (48 hours) on 4 Dec 2026, and only once BENQI has funded the request. No staking rewards accrue while waiting. On 4 Dec 2026, requests for 170,924 AVAX were open in this queue (`outstandingWithdrawalAvax()` on [BENQI's sAVAX contract](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE)).
+2. **Sell on a DEX.** The sAVAX/WAVAX pools usually trade close to BENQI's rate, but size moves the price. Chaos Labs found the market rate generally within 0.2% of BENQI's over six months, with gaps of up to 0.5% that it traced to a few large trades; for example, a single 14.79K sAVAX sale, when the pool held $7M, temporarily pushed the market rate away from BENQI's ([Chaos Labs on the Aave governance forum, September 2025](https://governance.aave.com/t/arfc-savax-ltv-lt-adjustment/23080), in a proposal on sAVAX's collateral settings on Aave).
+
+So a small holder is served well enough, while a large holder has to choose between two days of waiting and a price that depends on the pool. Solana has the same problem and an answer for it: Sanctum pays out instantly from a reserve, typically for about 0.1%, instead of the 2–3 day unstaking wait ([Sanctum's guide, 14 Jan 2026](https://sanctum.so/blog/how-to-unstake-solana-lsts-instant-vs-delayed-guide)).
 
 ## 6. Solution
 
-TODO: What you built and how it solves the problem. Describe the user's path through the product step by step.
+Wicket is an ERC-4626 vault (the standard for tokenized vaults: deposit an asset, receive shares) that takes on BENQI's wait for the seller.
 
-1. TODO: The user does …
-2. TODO: The contract / system does …
-3. TODO: The result is …
+1. **The seller** opens the Sell tab and enters an amount of sAVAX. The page shows what Wicket pays now next to what BENQI's queue pays in 48 hours, and one button walks through the steps: approve the vault once, then sell.
+2. **The vault** (`sellSAvax`) values the sAVAX at BENQI's own rate, keeps the fee and pays the rest in native AVAX in the same transaction. It then queues the sAVAX in BENQI with `requestUnlock`; BENQI fixes the AVAX amount at that moment.
+3. **When the 48 hours are over,** anyone can call `collect()` (the Collect button on the Earn tab). BENQI pays the AVAX into the vault, which wraps it back into WAVAX.
+4. **Depositors** put in AVAX (the app wraps it into WAVAX), receive `wEXIT` shares and earn every fee. They can withdraw the liquid part at any time; at least 20% of the vault stays liquid after every sale.
 
-**What makes it different:** TODO: one or two points that set this apart from existing protocols.
+**What makes it different:**
+- **The price does not come from a market.** Wicket pays BENQI's rate minus a fee set by the wait and by how much of the vault is already in the queue, not by the size of the sale. The seller sees the payout before signing and sets a minimum (`minAvaxOut`).
+- **The vault never sells sAVAX.** It waits in BENQI's queue and receives BENQI's full amount, so depositors take no market risk on sAVAX; their risk is BENQI paying late or not at all (section 8.1). There is no owner, no admin and no upgrade: every parameter is fixed in the constructor (section 3.1).
 
-**Business model:** TODO: who pays, for what, how much.
+**Business model:** sellers pay the fee and depositors earn it. The fee is 12% a year for BENQI's 48-hour cooldown, which is 0.066% of a sale, plus 0.20% × the share of the vault already in the queue (under 0.16%, because a sale cannot push that share above 80%). Example with an empty queue: sAVAX worth 100 AVAX at BENQI's rate pays 99.934 AVAX now, instead of 100 AVAX after 48 hours in BENQI's queue, and 0.066 AVAX goes to depositors. AVAX waiting in the queue therefore earns about 12% a year plus the premium; idle AVAX earns nothing, so the depositors' return depends on how much sAVAX is sold. Today the whole fee goes to depositors. Planned, not implemented: 10% of each fee to the protocol.
 
 ## 7. Demo
 
@@ -144,7 +155,7 @@ Screenshots of the live site, 4 Dec 2026.
 
 **How to try it** (the sale takes about two minutes):
 
-1. Open https://wicket-rust.vercel.app and connect Core or MetaMask on Avalanche Fuji. 0.02 test AVAX is enough; get it from the [Avalanche faucet](https://build.avax.network/console/primary-network/faucet).
+1. Open https://wicket-rust.vercel.app and connect Core or MetaMask on Avalanche Fuji. 0.02 test AVAX is enough; get it from the [Avalanche faucet](https://build.avax.network/console/primary-network/faucet), which needs a free Builder Hub login.
 2. On **Sell**, keep 0.01 sAVAX and press the red button once per step: get test sAVAX (the mock mints it 1:1 for test AVAX), approve the vault once, sell. The sale pays the AVAX into your wallet in the same transaction.
 3. On **Earn**, the vault's BENQI queue now lists your sale with a countdown: 3 minutes here, 48 hours on BENQI. The vault waits, not you. When the countdown ends, anyone can press **Collect** and the AVAX goes back into the vault.
 4. To take the other side, deposit AVAX on **Earn**: wrap, approve once, deposit. Each sale's fee raises what 1 wEXIT is worth.
@@ -161,22 +172,34 @@ indexer, AI model calls, other protocols.
 
 ```mermaid
 flowchart LR
-    User([User]) --> Frontend[TODO: Frontend]
-    Frontend --> Wallet[TODO: Wallet]
-    Wallet --> Contracts[(TODO: Contracts on Fuji / L1)]
-    Contracts --> Oracle[TODO: Oracle / price feed]
-    Frontend --> Backend[TODO: Backend / indexer, if any]
+    Seller(["sAVAX holder"]) --> App["Wicket app: Next.js on Vercel"]
+    Depositor(["Depositor"]) --> App
+    App --> Wallet["Browser wallet: Core or MetaMask"]
+    Wallet -->|"sell, deposit, withdraw, collect"| Vault[("ExitVault, ERC-4626, Fuji")]
+    Vault -->|"wrap and unwrap"| WAVAX[("WAVAX, Fuji")]
+    Vault -->|"rate, requestUnlock, redeem"| Mock[("MockStakedAvax, declared mock, Fuji")]
+    App -.->|"reads every 5 s, public RPC"| Vault
+    App -.->|"reads cooldownPeriod, read-only"| Benqi[("BENQI sAVAX, C-Chain mainnet")]
+    Fork["Mainnet-fork test"] -.->|"same vault code"| Benqi
 ```
 
 **Components**
 
 | Component | Responsibility | Tech |
 |---|---|---|
-| TODO | TODO | TODO |
+| `ExitVault` | ERC-4626 vault: quotes and buys sAVAX, pays native AVAX, queues the sAVAX in BENQI, `collect()`, deposits and withdrawals of liquid assets | Solidity 0.8.28, OpenZeppelin `ERC4626` and `ReentrancyGuard` |
+| `MockStakedAvax` (Fuji only) | Declared mock of BENQI's sAVAX: `submit`, `requestUnlock`, both `redeem`s and the views the vault uses; 1:1 rate, the 48-hour queue in 180 seconds | Solidity |
+| BENQI sAVAX (C-Chain mainnet) | The real asset and queue: used by the mainnet-fork test, and read by the app for the live cooldown | BENQI's `StakedAvax` behind a proxy |
+| WAVAX (Fuji) | The vault's ERC-4626 asset; the vault unwraps it to pay sellers and wraps the AVAX it collects | Existing Fuji WAVAX |
+| Wicket app | Sell and Earn tabs; reads the contracts every 5 seconds and simulates every write before the wallet opens | Next.js 16, wagmi, viem, Tailwind CSS, on Vercel |
+| `Deploy.s.sol` | Deploys the mock, then the vault with WAVAX and the mock's address | Foundry script |
 
-**Key flows:** TODO: walk through the most important transaction end to end, e.g. "When the user deposits, the vault reads the price from X, mints shares and …"
+**Key flows:** a sale, `sellSAvax(shares, minAvaxOut)`. The vault asks BENQI what the shares are worth (`getPooledAvaxByShares`) and computes the fee from the live `cooldownPeriod()` and the vault's utilization. It checks the smallest sale, the 30 open requests, the payout against liquid AVAX (at most 50% of it in one sale), utilization of at most 80% after the sale, and `minAvaxOut`. Then it pulls the sAVAX, calls BENQI's `requestUnlock`, checks that BENQI fixed exactly the quoted AVAX amount, unwraps the WAVAX it needs, and sends native AVAX to the seller as the last call. Later, `collect()` calls BENQI's argument-less `redeem()`, which pays every matured and funded request, and wraps the AVAX into WAVAX.
 
-**Design decisions:** TODO: the two or three choices that shaped the system and why you made them.
+**Design decisions:**
+- **BENQI's rate, not a market price.** The vault pays what BENQI itself will pay after the queue, minus the fee. There is no oracle to manipulate, and depositors never sell sAVAX at a discount.
+- **The fee is booked at the sale.** `totalAssets()` counts queued requests at the AVAX amount BENQI fixed, so the share price rises by the fee when the sale happens, not when the AVAX arrives. The caps limit the front-running this allows (section 8.1).
+- **No admin, one code path for Fuji and mainnet.** Every parameter is `immutable` and nothing is upgradeable. The vault calls only BENQI's argument-less `redeem()`, because BENQI's request indexes shift when a request is paid. Only the sAVAX address in the constructor changes between Fuji and mainnet: the mock implements the part of BENQI's interface that the vault uses.
 
 ### 8.1 Security and risks
 
@@ -224,22 +247,18 @@ valid answer; an empty row is not.
 
 | Layer | Technology | Why this choice |
 |---|---|---|
-| Contracts | TODO: e.g. Solidity, Foundry, OpenZeppelin | TODO |
-| Frontend | TODO | TODO |
-| Backend / indexing | TODO | TODO |
-| Oracles / data | TODO | TODO |
-| AI / ML | TODO: model, provider, framework, or "N/A" | TODO |
-| Blockchain | TODO: network, language, tooling | TODO |
+| Contracts | Solidity 0.8.28 (EVM `shanghai`), Foundry 1.8.3, OpenZeppelin Contracts 5.7.0 | ERC-4626 and `ReentrancyGuard` are audited building blocks; Foundry runs fuzz tests (1,000 runs) and fork tests against real BENQI |
+| Frontend | Next.js 16, React 19, wagmi 2, viem 2, Tailwind CSS 4, on Vercel | Works with any browser wallet (Core, MetaMask) and needs no API key; `simulateContract` shows a revert reason before the wallet opens |
+| Backend / indexing | None | All state comes from the contracts through public RPCs. `collect()` is a button anyone can press, so no bot or server is needed |
+| Oracles / data | None: BENQI's own `getPooledAvaxByShares` and `cooldownPeriod()` | The vault pays what BENQI will pay; a market price would add manipulation risk |
+| AI / ML | N/A | The product has no AI component (section 10) |
+| Blockchain | Avalanche C-Chain: Fuji (43113) for the contracts, mainnet read-only for BENQI | sAVAX and its unstaking queue live on C-Chain |
 
 ## 10. AI and agents
 
 <!-- If your project has no AI component, write "N/A". -->
 
-- **Model(s) and provider:** TODO
-- **What the AI decides on its own:** TODO: which decisions the agent takes without a human, and which still need one.
-- **Tools / onchain actions available to the agent:** TODO, with their limits (spending caps, allowlists, session keys).
-- **Agent loop:** TODO: how it observes, decides and acts, and how often.
-- **Guardrails:** TODO: limits, validations, human approval steps, what happens when the model is wrong.
+N/A: Wicket has no AI component. No model makes a decision or touches funds; prices and limits come from the contracts. AI was used to build the project (section 4).
 
 ## 11. Getting started
 
@@ -248,21 +267,23 @@ Never put real API keys, private keys, seed phrases or passwords anywhere in
 this repo. Name the services someone needs an account for; they bring their own.
 -->
 
-**Prerequisites:** TODO: runtimes and versions (e.g. Node.js 22+, Foundry), and a wallet with Fuji test AVAX from https://build.avax.network/console/primary-network/faucet.
+**Prerequisites:** Node.js 20.9+ (for Next.js 16), [Foundry](https://book.getfoundry.sh/) for the contracts, and a browser wallet with Fuji test AVAX from https://build.avax.network/console/primary-network/faucet (free Builder Hub login).
 
 ```bash
-git clone TODO: your repo URL
-cd TODO: repo folder
-cp .env.example .env   # then add your own keys
-TODO: install command
-TODO: run command
+git clone --recurse-submodules https://github.com/mrvipek259-ui/wicket
+cd wicket
+cp .env.example .env   # only to deploy; the app and the tests need no variables
+cd contracts && forge build && forge test && cd ..
+cd frontend && npm install && npm run dev   # http://localhost:3000
 ```
+
+The app reads Fuji and BENQI through public RPCs and uses the addresses in `frontend/src/lib/contracts.generated.ts`; see [frontend/README.md](frontend/README.md). Deploying is described in [contracts/README.md](contracts/README.md).
 
 **Environment variables:** variable names and what they are for. Values stay in your own `.env`, which is never committed.
 
 | Variable | Required | What it is for |
 |---|---|---|
-| `FUJI_RPC_URL` | Yes | Fuji RPC endpoint |
+| `FUJI_RPC_URL` | Only to deploy and for the Fuji-fork test | Fuji RPC endpoint |
 | `PRIVATE_KEY` | Only to deploy | Fuji-only deployer key |
 | `MAINNET_RPC_URL` | Only for the mainnet-fork tests | Read-only Avalanche C-Chain RPC; the fork tests run against real BENQI sAVAX and never send a transaction |
 
@@ -289,12 +310,17 @@ runs the deploy script and the full flow on a Fuji fork with the real WAVAX.
 ## 12. Project structure
 
 ```text
-TODO: a short tree of the important folders and files, e.g.
 .
-├── contracts/      Solidity contracts, tests and deploy scripts
-├── app/            frontend
-├── hackathon.json  facts for the jury and the judge tool
-└── docs/           diagrams and screenshots
+├── contracts/                Foundry project (see contracts/README.md)
+│   ├── src/                  ExitVault.sol, MockStakedAvax.sol, interfaces/ (IStakedAvax, IWAVAX)
+│   ├── test/                 unit, fuzz and gas tests; fork/ holds the mainnet-fork and Fuji-fork tests
+│   ├── script/Deploy.s.sol   deploys the mock, then the vault
+│   └── broadcast/            the record of the Fuji deployment
+├── frontend/                 Next.js app with the Sell and Earn tabs, deployed on Vercel (see frontend/README.md)
+├── docs/assets/              screenshots of the live site
+├── scripts/                  check-submission.mjs from the event template
+├── hackathon.json            facts for the jury and the judge tool
+└── .env.example              variable names with dummy values
 ```
 
 ## 13. What works, what does not
@@ -318,15 +344,15 @@ TODO: a short tree of the important folders and files, e.g.
 - The fee is booked when the sale happens, so a deposit made just before a sale shares that fee without the wait (see 8.1).
 - BENQI's pause is not tested on a fork yet; static analysis is `forge lint` only.
 
-**Next steps:** TODO: what you would build in the next 3 months, and what you need for it.
+**Next steps:** in the next three months: a mainnet-fork test for BENQI's pause and a Slither run; an independent audit of `ExitVault`; a launch on C-Chain mainnet against real BENQI with low caps; then the protocol share of 10% of each fee. What we need: a budget for the audit, and a conversation with BENQI, whose contract can change the cooldown and is upgradeable (section 8.1).
 
 ## 14. Team
 
 | Name | Role in this project | GitHub | Contact (X / LinkedIn) |
 |---|---|---|---|
-| Marwa İpek | Solo builder | [mrvipek259-ui](https://github.com/mrvipek259-ui) | TODO |
+| Marwa İpek | Solo builder | [mrvipek259-ui](https://github.com/mrvipek259-ui) | [github.com/mrvipek259-ui](https://github.com/mrvipek259-ui) |
 
-**After the hackathon:** TODO: will you keep building, and how much time can the team give it?
+**After the hackathon:** I will keep building Wicket if a prize or a grant covers the audit and the mainnet launch (see Next steps).
 
 ## 15. Anything else
 
@@ -337,11 +363,25 @@ the questions judges usually ask (HACKATHON.md, Procedure step 6). Use
 whatever format you like, or delete the section.
 -->
 
-TODO: or delete this section.
+**Where the numbers come from.** BENQI's values were read from [BENQI's sAVAX contract](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE) at C-Chain block 102197334 (4 Dec 2026, 15:11 UTC), with read-only calls:
+
+| Value | Reading |
+|---|---|
+| `cooldownPeriod()` | 172,800 s (48 hours) |
+| `totalPooledAvax()` | 23,557,071 AVAX |
+| `outstandingWithdrawalAvax()` | 170,924 AVAX, all of it funded (the contract held the same amount) |
+| `getPooledAvaxByShares(1e18)` | 1 sAVAX = 1.2985 AVAX |
+| Implementation (EIP-1967 slot) | `0x97F85201c422Fb5A4f229279B95FeB5057666c82`, the same as at the fork tests' block |
+
+```bash
+cast call 0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE "outstandingWithdrawalAvax()(uint256)" --rpc-url https://api.avax.network/ext/bc/C/rpc
+```
+
+The Fuji values are on the explorer links in section 3. Sources outside the chain: [Chaos Labs on the Aave governance forum](https://governance.aave.com/t/arfc-savax-ltv-lt-adjustment/23080) (September 2025) and [Sanctum's unstaking guide](https://sanctum.so/blog/how-to-unstake-solana-lsts-instant-vs-delayed-guide) (14 Jan 2026).
 
 ## 16. License
 
-TODO: e.g. MIT, see [LICENSE](LICENSE). The template ships with MIT; change it if you need to.
+MIT, see [LICENSE](LICENSE).
 
 ---
 

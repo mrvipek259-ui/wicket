@@ -67,5 +67,5 @@
   "mocked": [
     "BENQI sAVAX withdrawal queue on Fuji: MockStakedAvax (0xea0610d499baddbbe37041dff8b2f54cb2365271) implements the part of the mainnet StakedAvax interface that the vault uses, with the same revert strings and withdrawal funding formula; 1:1 rate with no rewards; maturity accelerated x960 (48 h becomes 180 s). Real BENQI integration is covered by a mainnet-fork test against sAVAX 0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE."
   ],
-  "aiTools": "Claude Code: smart contracts and frontend"
+  "aiTools": "Claude Code: contracts, Foundry tests, deploy script, frontend and README; every deployment, onchain transaction and push was approved by the builder"
 }
