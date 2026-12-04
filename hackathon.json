@@ -17,7 +17,7 @@
   ],
   "links": {
     "repository": "https://github.com/mrvipek259-ui/wicket",
-    "demoVideo": "TODO: public link, 2.5 minutes at most",
+    "demoVideo": "https://youtu.be/r31VHUpI_IY",
     "liveDemo": "https://wicket-rust.vercel.app",
     "pitchDeck": ""
   },
@@ -72,6 +72,16 @@
       "what": "The same depositor withdraws 0.009999 AVAX, paid in WAVAX, and unwraps it into AVAX in the next transaction",
       "chainId": 43113,
       "txHash": "0x2fc30fcaccfaaac4a15d88000d13342e9682f542d7715fcdfbb8c7f15ce7f54f"
+    },
+    {
+      "what": "In the demo video, from the live site with a new Core account: the holder sells 0.01 sAVAX and receives 0.0099934 AVAX in the same transaction; the 0.000006575 AVAX fee stays in the vault and the vault queues the 0.01 sAVAX in the mock unstaking queue",
+      "chainId": 43113,
+      "txHash": "0xb7d4acdfb55810bf72af02d7cabb4ea4a13b92e04197becd48fcde0000167170"
+    },
+    {
+      "what": "In the demo video, after the countdown, collect() brings the 0.01 AVAX back into the vault; 1 wEXIT is worth 1.000131 AVAX, up from 1.000098 before the sale",
+      "chainId": 43113,
+      "txHash": "0x374cdcba0379188d12d34f9a4b8087764dcb213ca82dd71d159c58f382cb0cf1"
     }
   ],
   "mocked": [

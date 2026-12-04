@@ -22,7 +22,7 @@
 | **Short description** | sAVAX is BENQI's liquid staking token on Avalanche. Turning it back into AVAX means waiting 48 hours in BENQI's unstaking queue, or selling on a DEX, where a large sale moves the price. Wicket is a vault that buys sAVAX at BENQI's own rate minus a fee (0.066% for the 48-hour wait, up to 0.16% more when the vault is busy), pays AVAX in the same transaction and waits in BENQI's queue itself; depositors supply the AVAX and earn the fee. |
 | **Repository** | https://github.com/mrvipek259-ui/wicket |
 | **Live demo** | https://wicket-rust.vercel.app |
-| **Demo video** | TODO: 2.5 minutes at most (YouTube, Loom, Drive with public access) |
+| **Demo video** | https://youtu.be/r31VHUpI_IY (2 min 27 s) |
 | **Pitch deck** | N/A |
 | **Network** | Avalanche Fuji (43113) |
 | **L1 bonus claimed** | No |
@@ -46,7 +46,7 @@ list them if you used them.
 
 **What Avalanche does in this product:** Wicket is built around an Avalanche-native asset. sAVAX is BENQI's liquid staking token: you stake AVAX through BENQI and receive sAVAX, whose value in AVAX grows with staking rewards. About 23.56 million AVAX are staked through it (`totalPooledAvax()` on [BENQI's sAVAX contract](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE), read on 4 Dec 2026). The vault calls that contract on C-Chain directly: it prices sAVAX with BENQI's `getPooledAvaxByShares` and `cooldownPeriod`, queues it with `requestUnlock` and collects the AVAX with `redeem`. Sellers are paid in native AVAX.
 
-**What you would lose on another EVM chain:** the product itself. sAVAX and BENQI's unstaking queue exist only on Avalanche C-Chain, so elsewhere there is nothing to buy and no queue to wait in. The pattern (buy a liquid staking token at its issuer's rate, then wait in the issuer's queue) could be rebuilt for another chain's token, but that would be a different integration.
+**What you would lose on another EVM chain:** the product itself. sAVAX lives on Avalanche C-Chain, and BENQI's unstaking queue exists only there, so on another chain there is no queue for the vault to wait in. The pattern (buy a liquid staking token at its issuer's rate, then wait in the issuer's queue) could be rebuilt for another chain's token, but that would be a different integration.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
@@ -96,6 +96,8 @@ and the explorer for verified source. If your project deploys nothing, write
 | 180 seconds later, `collect()` brings the 0.02 AVAX back into the vault. Anyone can call it. 1 `wEXIT` is now worth 1.0000657 AVAX | Avalanche Fuji | [tx 0x34e8…c8a0](https://testnet.snowtrace.io/tx/0x34e8610923e6f8815382ffcef361227b63f3e050fe92b215c2d52d168bf3c8a0) |
 | From the live site with the Core wallet, a depositor wraps 0.01 AVAX into WAVAX, approves the vault once, then deposits it and receives 0.009999 `wEXIT` | Avalanche Fuji | [tx 0x173c…f090](https://testnet.snowtrace.io/tx/0x173ca824ec79157b705b1b66925f3d49361a810cf450270d1f39331e1ffef090) |
 | The same depositor withdraws 0.009999 AVAX, paid in WAVAX, and unwraps it into AVAX in the next transaction | Avalanche Fuji | [tx 0x2fc3…f54f](https://testnet.snowtrace.io/tx/0x2fc30fcaccfaaac4a15d88000d13342e9682f542d7715fcdfbb8c7f15ce7f54f) |
+| In the demo video, from the live site with a new Core account: the holder sells 0.01 sAVAX and receives 0.0099934 AVAX in the same transaction. The 0.000006575 AVAX fee stays in the vault, and the vault queues the 0.01 sAVAX in the mock's unstaking queue | Avalanche Fuji | [tx 0xb7d4…7170](https://testnet.snowtrace.io/tx/0xb7d4acdfb55810bf72af02d7cabb4ea4a13b92e04197becd48fcde0000167170) |
+| In the demo video, after the countdown, `collect()` brings the 0.01 AVAX back into the vault. 1 `wEXIT` is worth 1.000131 AVAX, up from 1.000098 before the sale | Avalanche Fuji | [tx 0x374c…0cf1](https://testnet.snowtrace.io/tx/0x374cdcba0379188d12d34f9a4b8087764dcb213ca82dd71d159c58f382cb0cf1) |
 
 ### 3.3 Own Avalanche L1
 
@@ -368,7 +370,7 @@ runs the deploy script and the full flow on a Fuji fork with the real WAVAX.
 
 | Name | Role in this project | GitHub | Contact (X / LinkedIn) |
 |---|---|---|---|
-| Marwa İpek | Solo builder | [mrvipek259-ui](https://github.com/mrvipek259-ui) | [github.com/mrvipek259-ui](https://github.com/mrvipek259-ui) |
+| Marwa İpek | Solo builder | [mrvipek259-ui](https://github.com/mrvipek259-ui) | [x.com/marwaipek](https://x.com/marwaipek) |
 
 **After the hackathon:** I will keep building Wicket, about 5 hours a week, if a prize or a grant covers the audit and the mainnet launch (see Next steps).
 
@@ -386,7 +388,7 @@ whatever format you like, or delete the section.
 1. **Which parts of the demo run on real contracts, and which on mock data?** The vault (`ExitVault`), WAVAX, the fee and the depositor shares are real contracts on Fuji. Only BENQI's sAVAX and its queue are a declared mock (`MockStakedAvax`), because BENQI is not on Fuji; the mainnet-fork tests run the same vault against real BENQI.
 2. **What is the biggest security risk, and how did you handle it?** BENQI not paying the AVAX the vault queued: depositors would lose that part, which is the risk the fee pays them for; a sale cannot push the queued share above 80%, and every sale checks that BENQI fixed exactly the quoted amount. The contract has no admin or upgrade path, and reentrancy, rounding and BENQI's pause are covered by tests and a Slither review (section 8.1).
 3. **Who uses this first, and how do they solve the problem today?** An sAVAX holder who needs AVAX today, to repay a loan, unwind a leveraged position or take another trade. Today they wait 48 hours in BENQI's unstaking queue, or sell on a DEX, where a large sale moves the price (section 5).
-4. **Why Avalanche? What would you lose on another EVM chain?** The product itself: sAVAX and BENQI's unstaking queue exist only on Avalanche C-Chain, and the vault calls BENQI's contract directly to price, queue and collect (section 2).
+4. **Why Avalanche? What would you lose on another EVM chain?** The product itself: sAVAX lives on Avalanche C-Chain, BENQI's unstaking queue exists only there, and the vault calls BENQI's contract directly to price, queue and collect (section 2).
 5. **Why your own L1 instead of C-Chain?** N/A: there is no own L1. sAVAX and BENQI's queue live on C-Chain.
 6. **How does it make money?** Sellers pay a fee, 0.066% for the 48-hour wait plus up to 0.16% when the vault is busy, and today all of it goes to depositors. Planned, not implemented: 10% of each fee to the protocol.
 7. **What existed before kickoff, and what did you build this week?** Before kickoff, only the event template and the open-source libraries in section 4. The contracts, tests, deploy script, frontend and README were built at the event; the first project commit and both deployments are from 4 Dec 2026.
