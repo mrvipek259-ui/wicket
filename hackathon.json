@@ -62,6 +62,16 @@
       "what": "180 seconds later, collect() brings the 0.02 AVAX back into the vault (anyone can call it); 1 wEXIT is now worth 1.0000657 AVAX",
       "chainId": 43113,
       "txHash": "0x34e8610923e6f8815382ffcef361227b63f3e050fe92b215c2d52d168bf3c8a0"
+    },
+    {
+      "what": "From the live site with the Core wallet, a depositor wraps 0.01 AVAX into WAVAX, approves the vault once, then deposits it and receives 0.009999 wEXIT",
+      "chainId": 43113,
+      "txHash": "0x173ca824ec79157b705b1b66925f3d49361a810cf450270d1f39331e1ffef090"
+    },
+    {
+      "what": "The same depositor withdraws 0.009999 AVAX, paid in WAVAX, and unwraps it into AVAX in the next transaction",
+      "chainId": 43113,
+      "txHash": "0x2fc30fcaccfaaac4a15d88000d13342e9682f542d7715fcdfbb8c7f15ce7f54f"
     }
   ],
   "mocked": [
