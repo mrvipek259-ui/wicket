@@ -16,14 +16,14 @@
 | | |
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
-| **Challenge / track** | TODO: Trading & Liquidity / Lending & Yield / Payments & Stablecoins / DeFi Infrastructure & Risk / Real-World Assets / Tokenization |
+| **Challenge / track** | Lending & Yield |
 | **Short description** | TODO: 2 to 3 sentences. The problem, what you built, why it matters. |
-| **Repository** | TODO: URL of this fork |
+| **Repository** | https://github.com/mrvipek259-ui/wicket |
 | **Live demo** | TODO: URL of the deployed frontend that talks to your contracts (required; Vercel or similar, not localhost, not a tunnel) |
 | **Demo video** | TODO: 2.5 minutes at most (YouTube, Loom, Drive with public access) |
 | **Pitch deck** | TODO: link with public access, or "N/A" (optional) |
-| **Network** | TODO: Avalanche Fuji (43113) / Avalanche C-Chain (43114) / own Avalanche L1 (name, chain ID) |
-| **L1 bonus claimed** | TODO: Yes / No. If yes, fill in section 3.3 |
+| **Network** | Avalanche Fuji (43113) |
+| **L1 bonus claimed** | No |
 | **Tech stack** | TODO: one line, e.g. Solidity, Foundry, Next.js, viem, Chainlink |
 | **Team** | TODO: names, linked to the [Team](#14-team) section |
 | **Status** | TODO: Working end to end / Partially working / Prototype with mocked parts |
@@ -67,25 +67,31 @@ and the explorer for verified source. If your project deploys nothing, write
 
 | Network | Contract / purpose | Address | Explorer link | Verified source |
 |---|---|---|---|---|
-| TODO: e.g. Avalanche Fuji | TODO | `0x…` | TODO | TODO: Yes / No |
+| Avalanche Fuji (43113) | `ExitVault`: the Wicket vault. ERC-4626, asset WAVAX, share `wEXIT` (24 decimals). Buys sAVAX at BENQI's rate minus a fee, pays native AVAX in the same transaction, queues the sAVAX in BENQI and collects the AVAX after the cooldown. | `0x96fcdd8936ef8b54654f060b2d7d1f45116600c5` | [Snowtrace](https://testnet.snowtrace.io/address/0x96fcdd8936ef8b54654f060b2d7d1f45116600c5) | Yes |
+| Avalanche Fuji (43113) | `MockStakedAvax`: **declared mock** of BENQI's sAVAX, because BENQI is not deployed on Fuji. Same interface, revert strings and withdrawal funding formula as BENQI; 1:1 rate, no rewards; the 48-hour queue matures in 180 seconds (x960). | `0xea0610d499baddbbe37041dff8b2f54cb2365271` | [Snowtrace](https://testnet.snowtrace.io/address/0xea0610d499baddbbe37041dff8b2f54cb2365271) | Yes |
+
+- **Deploy transactions:** [`ExitVault`](https://testnet.snowtrace.io/tx/0x5bd276e370cd7fa0777aa9e8af6ec0fd820e2aae934cc78dcbf5046f94fa263a) and [`MockStakedAvax`](https://testnet.snowtrace.io/tx/0xcc35675c3eccf5f2ca97dc740de032947a5014a60e581c514f0f53310460ab29), both in Fuji block 62084970 on 4 Dec 2026.
+- **Not deployed by us:** the vault's asset is the existing Fuji WAVAX, [`0xd00ae08403B9bbb9124bB305C09058E32C39A48c`](https://testnet.snowtrace.io/address/0xd00ae08403B9bbb9124bB305C09058E32C39A48c). On mainnet the vault would use the real BENQI sAVAX, [`0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE`](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE); a mainnet-fork test runs the full flow against it. Nothing is deployed on mainnet.
+- **Vault parameters** (set in the constructor; no owner, no admin, no setters, no upgrade):
+
+  | Parameter | Value | Meaning |
+  |---|---|---|
+  | `feeAprBps` | 1200 | 12% a year for BENQI's 48-hour cooldown: about 0.066% of each sale |
+  | `utilPremiumBps` | 20 | plus up to 0.20%, in proportion to utilization before the sale |
+  | `maxSaleBps` | 5000 | one sale takes at most 50% of the vault's liquid AVAX |
+  | `maxUtilizationBps` | 8000 | queued AVAX stays at or below 80% of assets, so 20% stays liquid for withdrawals |
+  | `maxOpenRequests` | 30 | at most 30 open BENQI unlock requests |
+  | `minSaleAvax` | 0.001 AVAX | smallest sale |
 
 ### 3.2 Transactions the demo shows
 
 | What happens | Network | Explorer link |
 |---|---|---|
-| TODO: e.g. user deposits 100 USDC into the vault | TODO | TODO |
+| A depositor seeds the vault: deposits 0.2 WAVAX and receives `wEXIT` shares | Avalanche Fuji | [tx 0x7da9…5949](https://testnet.snowtrace.io/tx/0x7da9fb68e7402e99e5b49156dddb94b78668ff860244338224218ccbc6845949) |
 
 ### 3.3 Own Avalanche L1
 
-<!-- Only if you claim the L1 bonus. Otherwise write "N/A: we run on C-Chain." -->
-
-| | |
-|---|---|
-| **Name / chain ID** | TODO |
-| **RPC URL** | TODO: must stay reachable through judging |
-| **Explorer** | TODO |
-| **Gas token, validators, allowlists** | TODO |
-| **Why not C-Chain** | TODO: the technical reason (own gas token, permissioned access, compliance, fee model, custom VM) |
+N/A: we run on C-Chain (Fuji).
 
 ## 4. Built at the event
 
@@ -220,7 +226,7 @@ TODO: run command
 |---|---|---|
 | `FUJI_RPC_URL` | Yes | Fuji RPC endpoint |
 | `PRIVATE_KEY` | Only to deploy | Fuji-only deployer key |
-| TODO | Yes / No | TODO |
+| `MAINNET_RPC_URL` | Only for the mainnet-fork tests | Read-only Avalanche C-Chain RPC; the fork tests run against real BENQI sAVAX and never send a transaction |
 
 **Tests:** TODO: how to run them and what they cover, e.g. `forge test` → every function that moves funds.
 
