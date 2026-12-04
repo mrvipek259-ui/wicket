@@ -368,7 +368,7 @@ runs the deploy script and the full flow on a Fuji fork with the real WAVAX.
 |---|---|---|---|
 | Marwa İpek | Solo builder | [mrvipek259-ui](https://github.com/mrvipek259-ui) | [github.com/mrvipek259-ui](https://github.com/mrvipek259-ui) |
 
-**After the hackathon:** I will keep building Wicket if a prize or a grant covers the audit and the mainnet launch (see Next steps).
+**After the hackathon:** I will keep building Wicket, about 5 hours a week, if a prize or a grant covers the audit and the mainnet launch (see Next steps).
 
 ## 15. Anything else
 
@@ -378,6 +378,18 @@ interviews, research, market size, extra demos, lessons learned, answers to
 the questions judges usually ask (HACKATHON.md, Procedure step 6). Use
 whatever format you like, or delete the section.
 -->
+
+**Questions judges usually ask** (HACKATHON.md, procedure step 6):
+
+1. **Which parts of the demo run on real contracts, and which on mock data?** The vault (`ExitVault`), WAVAX, the fee and the depositor shares are real contracts on Fuji. Only BENQI's sAVAX and its queue are a declared mock (`MockStakedAvax`), because BENQI is not on Fuji; the mainnet-fork tests run the same vault against real BENQI.
+2. **What is the biggest security risk, and how did you handle it?** BENQI not paying the AVAX the vault queued: depositors would lose that part, which is the risk the fee pays them for; a sale cannot push the queued share above 80%, and every sale checks that BENQI fixed exactly the quoted amount. The contract has no admin or upgrade path, and reentrancy, rounding and BENQI's pause are covered by tests and a Slither review (section 8.1).
+3. **Who uses this first, and how do they solve the problem today?** An sAVAX holder who needs AVAX today, to repay a loan, unwind a leveraged position or take another trade. Today they wait 48 hours in BENQI's unstaking queue, or sell on a DEX, where a large sale moves the price (section 5).
+4. **Why Avalanche? What would you lose on another EVM chain?** The product itself: sAVAX and BENQI's unstaking queue exist only on Avalanche C-Chain, and the vault calls BENQI's contract directly to price, queue and collect (section 2).
+5. **Why your own L1 instead of C-Chain?** N/A: there is no own L1. sAVAX and BENQI's queue live on C-Chain.
+6. **How does it make money?** Sellers pay a fee, 0.066% for the 48-hour wait plus up to 0.16% when the vault is busy, and today all of it goes to depositors. Planned, not implemented: 10% of each fee to the protocol.
+7. **What existed before kickoff, and what did you build this week?** Before kickoff, only the event template and the open-source libraries in section 4. The contracts, tests, deploy script, frontend and README were built at the event; the first project commit and both deployments are from 4 Dec 2026.
+8. **Will you keep building after the hackathon, and how much time can the team give it?** Yes, about 5 hours a week, if a prize or a grant covers the audit and the mainnet launch.
+9. **What do you want to achieve in the next 3 months, and what do you need for it?** An independent audit of `ExitVault`, then a launch on C-Chain mainnet against real BENQI with low caps. That needs a budget for the audit and a conversation with BENQI, whose contract can change the cooldown and is upgradeable.
 
 **Where the numbers come from.** BENQI's values were read from [BENQI's sAVAX contract](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE) at C-Chain block 102197334 (4 Dec 2026, 15:11 UTC), with read-only calls:
 

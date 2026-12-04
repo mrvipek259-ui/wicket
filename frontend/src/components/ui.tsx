@@ -103,7 +103,11 @@ export function TokenField({
             autoComplete="off"
             spellCheck={false}
             value={value}
-            onChange={(e) => onChange(e.target.value.replace(",", "."))}
+            onChange={(e) => {
+              // digits and one decimal point only, at most 18 decimals; any other keystroke is ignored
+              const next = e.target.value.replace(/,/g, ".");
+              if (/^\d*\.?\d{0,18}$/.test(next)) onChange(next);
+            }}
             placeholder="0"
             className={`${amount} text-ink placeholder:text-faint`}
           />

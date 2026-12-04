@@ -72,7 +72,12 @@ export function EarnCard() {
       </>
     );
   else if (mode === "withdraw" && v.maxWithdraw !== undefined && amount > v.maxWithdraw)
-    problem = `You can withdraw up to ${fmt(v.maxWithdraw)} AVAX now. The rest is in BENQI's queue until the next Collect.`;
+    problem =
+      v.shares === 0n
+        ? "You have no deposit in this vault yet."
+        : myValue !== undefined && v.maxWithdraw < myValue
+          ? `You can withdraw up to ${fmt(v.maxWithdraw)} AVAX now. The rest is in BENQI's queue until the next Collect.`
+          : `You can withdraw up to ${fmt(v.maxWithdraw)} AVAX, what your deposit is worth.`;
 
   const send = (step: string, note: string, build: () => Promise<`0x${string}`>) => tx.run(step, build, () => note);
 
