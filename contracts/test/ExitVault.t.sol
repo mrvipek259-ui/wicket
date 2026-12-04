@@ -19,6 +19,7 @@ abstract contract VaultTestBase is Test {
     uint256 internal constant FEE_APR_BPS = 1200;
     uint256 internal constant UTIL_PREMIUM_BPS = 20;
     uint256 internal constant MAX_SALE_BPS = 5000;
+    uint256 internal constant MAX_UTILIZATION_BPS = 8000;
     uint256 internal constant MAX_OPEN_REQUESTS = 30;
     uint256 internal constant MIN_SALE_AVAX = 0.001 ether;
     uint256 internal constant COOLDOWN = 172800;
@@ -47,6 +48,7 @@ abstract contract VaultTestBase is Test {
             FEE_APR_BPS,
             UTIL_PREMIUM_BPS,
             MAX_SALE_BPS,
+            MAX_UTILIZATION_BPS,
             maxOpen,
             MIN_SALE_AVAX
         );
@@ -98,6 +100,7 @@ contract ExitVaultTest is VaultTestBase {
         assertEq(vault.feeAprBps(), FEE_APR_BPS);
         assertEq(vault.utilPremiumBps(), UTIL_PREMIUM_BPS);
         assertEq(vault.maxSaleBps(), MAX_SALE_BPS);
+        assertEq(vault.maxUtilizationBps(), MAX_UTILIZATION_BPS);
         assertEq(vault.maxOpenRequests(), MAX_OPEN_REQUESTS);
         assertEq(vault.minSaleAvax(), MIN_SALE_AVAX);
         assertEq(vault.decimals(), 24, "18 + 6 virtual-share decimals");
@@ -109,19 +112,25 @@ contract ExitVaultTest is VaultTestBase {
         IWAVAX w = IWAVAX(address(wavax));
         IStakedAvax s = IStakedAvax(address(sAvax));
         vm.expectRevert(ExitVault.ZeroAddress.selector);
-        new ExitVault(IWAVAX(address(0)), s, 1200, 20, 5000, 30, 1);
+        new ExitVault(IWAVAX(address(0)), s, 1200, 20, 5000, 8000, 30, 1);
         vm.expectRevert(ExitVault.ZeroAddress.selector);
-        new ExitVault(w, IStakedAvax(address(0)), 1200, 20, 5000, 30, 1);
+        new ExitVault(w, IStakedAvax(address(0)), 1200, 20, 5000, 8000, 30, 1);
         vm.expectRevert(ExitVault.InvalidParameter.selector);
-        new ExitVault(w, s, 10_001, 20, 5000, 30, 1);
+        new ExitVault(w, s, 10_001, 20, 5000, 8000, 30, 1);
         vm.expectRevert(ExitVault.InvalidParameter.selector);
-        new ExitVault(w, s, 1200, 10_001, 5000, 30, 1);
+        new ExitVault(w, s, 1200, 10_001, 5000, 8000, 30, 1);
         vm.expectRevert(ExitVault.InvalidParameter.selector);
-        new ExitVault(w, s, 1200, 20, 0, 30, 1);
+        new ExitVault(w, s, 1200, 20, 0, 8000, 30, 1);
         vm.expectRevert(ExitVault.InvalidParameter.selector);
-        new ExitVault(w, s, 1200, 20, 10_001, 30, 1);
+        new ExitVault(w, s, 1200, 20, 10_001, 8000, 30, 1);
         vm.expectRevert(ExitVault.InvalidParameter.selector);
-        new ExitVault(w, s, 1200, 20, 5000, 0, 1);
+        new ExitVault(w, s, 1200, 20, 5000, 0, 30, 1);
+        vm.expectRevert(ExitVault.InvalidParameter.selector);
+        new ExitVault(w, s, 1200, 20, 5000, 10_001, 30, 1);
+        vm.expectRevert(ExitVault.InvalidParameter.selector);
+        new ExitVault(w, s, 1200, 20, 5000, 8000, 0, 1);
+        // the bounds themselves are valid: no reserve at all (100%) is allowed
+        assertEq(new ExitVault(w, s, 1200, 20, 10_000, 10_000, 30, 1).maxUtilizationBps(), 10_000);
     }
 
     // ------------------------------------------------------------------ ERC-4626
@@ -353,6 +362,271 @@ contract ExitVaultTest is VaultTestBase {
         vm.expectRevert(abi.encodeWithSelector(ExitVault.UnexpectedUnlockAmount.selector, shares + 1, shares));
         vault.sellSAvax(shares, 0);
         vm.stopPrank();
+    }
+
+    // ------------------------------------------------------------------ liquidity reserve (utilization cap)
+
+    /// @dev The property the cap exists for: right after a sale, at least 20% of totalAssets is liquid.
+    function _assertReserve(ExitVault v) internal view {
+        assertGe(v.liquidAssets() * 10_000, (10_000 - MAX_UTILIZATION_BPS) * v.totalAssets(), "20% liquid reserve");
+    }
+
+    /// @dev Utilization a sale of `shares` would leave, rounded up as UtilizationCapExceeded reports it.
+    function _utilizationAfter(ExitVault v, uint256 shares) internal view returns (uint256) {
+        (uint256 avaxValue, uint256 fee,) = v.quoteSell(shares);
+        uint256 queuedAfter = v.queuedAssets() + avaxValue;
+        uint256 totalAfter = v.liquidAssets() + v.queuedAssets() + fee;
+        return (queuedAfter * 10_000 + totalAfter - 1) / totalAfter;
+    }
+
+    /// @dev Sale that returns its revert data instead of failing the test. The seller approves exactly `shares`
+    ///      first, so a revert comes from the vault's own checks.
+    function _trySell(ExitVault v, uint256 shares) internal returns (bool ok, bytes memory err) {
+        vm.startPrank(seller);
+        v.stakedAvax().approve(address(v), shares);
+        (ok, err) = address(v).call(abi.encodeCall(ExitVault.sellSAvax, (shares, 0)));
+        vm.stopPrank();
+    }
+
+    /// @dev Sells the UI's maximum (`getSharesByPooledAvax(maxSaleAvaxValue())`) until the view returns 0.
+    function _sellToCap(ExitVault v) internal returns (uint256 sales) {
+        for (uint256 m = v.maxSaleAvaxValue(); m != 0; m = v.maxSaleAvaxValue()) {
+            _sell(v, seller, v.stakedAvax().getSharesByPooledAvax(m));
+            _assertReserve(v);
+            assertLt(++sales, 10, "converges");
+        }
+    }
+
+    /// @dev 100 AVAX deposited, then sales of 50 and 25 AVAX (each within the 50% sale cap): about 75% queued.
+    function _fillTo75Percent() internal {
+        _deposit(vault, lp, 100 ether);
+        _stake(sAvax, seller, 100 ether);
+        _sell(vault, seller, 50 ether);
+        _sell(vault, seller, 25 ether);
+        assertEq(vault.utilizationBps(), 7494);
+    }
+
+    /// @dev The largest passing sale is found independently: the fee re-implementation and a binary search to the wei.
+    function test_sell_utilizationCap_oneWeiOverReverts_justUnderPasses() public {
+        _fillTo75Percent();
+        uint256 liquid = vault.liquidAssets();
+        uint256 queued = vault.queuedAssets();
+        uint256 util = vault.utilizationBps();
+
+        uint256 lo; // selling nothing stays within 80%
+        uint256 hi = liquid; // queuing all of it would not
+        while (hi - lo > 1) {
+            uint256 mid = (lo + hi) / 2;
+            uint256 totalAfter = liquid + queued + _expectedFee(mid, COOLDOWN, util);
+            if ((queued + mid) * 10_000 <= MAX_UTILIZATION_BPS * totalAfter) lo = mid;
+            else hi = mid;
+        }
+        (,, uint256 payoutOver) = vault.quoteSell(hi);
+        assertLt(payoutOver, liquid * MAX_SALE_BPS / 10_000, "within the 50% sale cap: only the 80% cap decides");
+        uint256 utilOver = _utilizationAfter(vault, hi);
+        assertEq(utilOver, MAX_UTILIZATION_BPS + 1, "reported rounded up, so above the cap");
+
+        vm.startPrank(seller);
+        sAvax.approve(address(vault), hi);
+        vm.expectRevert(
+            abi.encodeWithSelector(ExitVault.UtilizationCapExceeded.selector, utilOver, MAX_UTILIZATION_BPS)
+        );
+        vault.sellSAvax(hi, 0);
+        vault.sellSAvax(lo, 0); // one wei less
+        vm.stopPrank();
+
+        assertLe(vault.queuedAssets() * 10_000, MAX_UTILIZATION_BPS * vault.totalAssets(), "at most 80% queued");
+        assertGe(vault.utilizationBps(), MAX_UTILIZATION_BPS - 1, "and just under it");
+        _assertReserve(vault);
+    }
+
+    function test_sell_checkOrder_saleTooLarge_thenUtilizationCap_thenSlippage() public {
+        _fillTo75Percent();
+        uint256 maxPayout = vault.liquidAssets() * MAX_SALE_BPS / 10_000;
+        (,, uint256 payout20) = vault.quoteSell(20 ether);
+        (,, uint256 payout10) = vault.quoteSell(10 ether);
+        assertLt(payout10, maxPayout);
+        uint256 utilAfter10 = _utilizationAfter(vault, 10 ether);
+        assertGt(utilAfter10, MAX_UTILIZATION_BPS);
+
+        vm.startPrank(seller);
+        sAvax.approve(address(vault), 20 ether);
+        // 20 AVAX breaks the 50% sale cap and the 80% utilization cap: the sale cap is reported
+        vm.expectRevert(abi.encodeWithSelector(ExitVault.SaleTooLarge.selector, payout20, maxPayout));
+        vault.sellSAvax(20 ether, 0);
+        // 10 AVAX breaks the 80% utilization cap and the seller's minimum payout: the utilization cap is reported
+        vm.expectRevert(
+            abi.encodeWithSelector(ExitVault.UtilizationCapExceeded.selector, utilAfter10, MAX_UTILIZATION_BPS)
+        );
+        vault.sellSAvax(10 ether, payout10 + 1);
+        vm.stopPrank();
+    }
+
+    function test_reserve_salesBlockedByTheCap_depositorStillWithdrawsAllLiquid() public {
+        _deposit(vault, lp, 100 ether);
+        _stake(sAvax, seller, 100 ether);
+        assertEq(_sellToCap(vault), 4, "50 and 25 AVAX on the sale cap, then the 80% room in two steps");
+        uint256 liquid = vault.liquidAssets();
+        _assertReserve(vault);
+
+        // a 1 AVAX sale fits the 50% sale cap but not the 80% utilization cap
+        uint256 utilAfter = _utilizationAfter(vault, 1 ether);
+        vm.startPrank(seller);
+        sAvax.approve(address(vault), 1 ether);
+        vm.expectRevert(
+            abi.encodeWithSelector(ExitVault.UtilizationCapExceeded.selector, utilAfter, MAX_UTILIZATION_BPS)
+        );
+        vault.sellSAvax(1 ether, 0);
+        vm.stopPrank();
+
+        // the depositor can still take out everything liquid
+        assertEq(vault.maxWithdraw(lp), liquid);
+        vm.prank(lp);
+        vault.withdraw(liquid, lp, lp);
+        assertEq(wavax.balanceOf(lp), liquid);
+        assertEq(vault.liquidAssets(), 0);
+        assertEq(vault.maxSaleAvaxValue(), 0, "reserve used up: no sales");
+
+        // collect refills liquidity and sales resume
+        vm.warp(vm.getBlockTimestamp() + MATURITY);
+        vault.collect();
+        assertGt(vault.maxSaleAvaxValue(), 0);
+    }
+
+    /// @dev Even steps sell a random amount within maxSaleAvaxValue() (must pass), odd steps a random amount up to
+    ///      twice it (may revert); random collects refill liquidity. After every sale that passes, at least 20% of
+    ///      totalAssets is liquid.
+    function testFuzz_reserve_atLeast20PercentLiquidAfterEverySale(uint256 lpAssets, uint256[12] memory seeds) public {
+        lpAssets = bound(lpAssets, 1 ether, 1_000_000 ether);
+        _deposit(vault, lp, lpAssets);
+        _stake(sAvax, seller, 8 * lpAssets + 10 ether);
+
+        for (uint256 i; i < seeds.length; ++i) {
+            uint256 maxValue = vault.maxSaleAvaxValue();
+            if (i % 2 == 0 && maxValue != 0) {
+                _sell(vault, seller, bound(seeds[i], MIN_SALE_AVAX, maxValue)); // 1:1 mock: shares == AVAX value
+                _assertReserve(vault);
+            } else {
+                (bool ok,) = _trySell(vault, bound(seeds[i], MIN_SALE_AVAX, 2 * maxValue + 1 ether));
+                if (ok) _assertReserve(vault);
+            }
+            if (seeds[i] % 3 == 0) {
+                vm.warp(vm.getBlockTimestamp() + MATURITY);
+                vault.collect();
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ maxSaleAvaxValue
+
+    function test_maxSaleAvaxValue_isTheTighterOfTheSaleCapAndTheUtilizationRoom() public {
+        _deposit(vault, lp, 100 ether);
+        assertEq(vault.maxSaleAvaxValue(), 50 ether, "50% of liquid binds; the 80% room would allow 80");
+        _stake(sAvax, seller, 100 ether);
+        _sell(vault, seller, 50 ether);
+        _sell(vault, seller, 25 ether);
+
+        uint256 liquid = vault.liquidAssets();
+        uint256 queued = vault.queuedAssets();
+        uint256 room = (liquid + queued) * MAX_UTILIZATION_BPS / 10_000 - queued;
+        assertLt(room, liquid * MAX_SALE_BPS / 10_000);
+        assertEq(vault.maxSaleAvaxValue(), room, "near the cap the 80% room binds");
+    }
+
+    function test_maxSaleAvaxValue_zeroForAnEmptyVault() public view {
+        assertEq(vault.maxSaleAvaxValue(), 0);
+    }
+
+    function test_maxSaleAvaxValue_zeroAtTheRequestCap() public {
+        ExitVault v = _newVault(sAvax, 2);
+        _deposit(v, lp, 100 ether);
+        _stake(sAvax, seller, 2 ether);
+        _sell(v, seller, 1 ether);
+        assertGt(v.maxSaleAvaxValue(), 0);
+        _sell(v, seller, 1 ether);
+        assertEq(v.maxSaleAvaxValue(), 0, "every request slot taken, with about 98 AVAX liquid");
+
+        vm.warp(vm.getBlockTimestamp() + MATURITY);
+        v.collect();
+        assertGt(v.maxSaleAvaxValue(), 0, "slots freed by collect");
+    }
+
+    function test_maxSaleAvaxValue_zeroWhenTheCapLeavesLessThanTheMinimum() public {
+        _deposit(vault, lp, 100 ether);
+        _stake(sAvax, seller, 100 ether);
+        _sellToCap(vault);
+        uint256 liquid = vault.liquidAssets();
+        uint256 queued = vault.queuedAssets();
+        assertGe(liquid * MAX_SALE_BPS / 10_000, MIN_SALE_AVAX, "the 50% sale cap alone would allow a sale");
+        assertLt((liquid + queued) * MAX_UTILIZATION_BPS / 10_000 - queued, MIN_SALE_AVAX, "the 80% room does not");
+        assertEq(vault.maxSaleAvaxValue(), 0);
+
+        // and indeed even the smallest sale fails on the cap
+        uint256 utilAfter = _utilizationAfter(vault, MIN_SALE_AVAX);
+        vm.startPrank(seller);
+        sAvax.approve(address(vault), MIN_SALE_AVAX);
+        vm.expectRevert(
+            abi.encodeWithSelector(ExitVault.UtilizationCapExceeded.selector, utilAfter, MAX_UTILIZATION_BPS)
+        );
+        vault.sellSAvax(MIN_SALE_AVAX, 0);
+        vm.stopPrank();
+    }
+
+    /// @dev Random state (a deposit, up to four earlier sales within the maximum, maybe a collect) and a BENQI-like
+    ///      rate of 1.0 to 1.5 AVAX per share. The UI sells getSharesByPooledAvax(maxSaleAvaxValue()).
+    function testFuzz_maxSaleAvaxValue_sellingItPasses_onePercentMoreFails(
+        uint256 lpAssets,
+        uint256 rateSeed,
+        uint256[4] memory earlierSales,
+        bool collectMidway
+    ) public {
+        MockStakedAvaxHarness h = new MockStakedAvaxHarness();
+        ExitVault v = _newVault(h, MAX_OPEN_REQUESTS);
+        lpAssets = bound(lpAssets, 1 ether, 1_000_000 ether);
+        _deposit(v, lp, lpAssets);
+        _stake(h, seller, 4 * lpAssets);
+        h.setTotalPooledAvax(bound(rateSeed, h.totalShares(), h.totalShares() * 3 / 2)); // rate 1.0 .. 1.5
+
+        for (uint256 i; i < earlierSales.length; ++i) {
+            uint256 m = v.maxSaleAvaxValue();
+            if (m < MIN_SALE_AVAX + 2) break;
+            // +2 wei: BENQI's two roundings at a rate <= 1.5 lose at most 2 wei, so the value stays >= the minimum
+            _sell(v, seller, h.getSharesByPooledAvax(bound(earlierSales[i], MIN_SALE_AVAX + 2, m)));
+            if (collectMidway && i == 1) {
+                vm.warp(vm.getBlockTimestamp() + MATURITY);
+                v.collect();
+            }
+        }
+
+        uint256 maxValue = v.maxSaleAvaxValue();
+        if (maxValue == 0) {
+            // four sales leave request slots free, so the room must be below the minimum
+            uint256 liquid = v.liquidAssets();
+            uint256 queued = v.queuedAssets();
+            uint256 maxQueued = (liquid + queued) * MAX_UTILIZATION_BPS / 10_000;
+            uint256 room = maxQueued > queued ? maxQueued - queued : 0;
+            assertTrue(liquid * MAX_SALE_BPS / 10_000 < MIN_SALE_AVAX || room < MIN_SALE_AVAX, "zero only if no room");
+            return;
+        }
+        uint256 shares = h.getSharesByPooledAvax(maxValue);
+        uint256 value = h.getPooledAvaxByShares(shares);
+        assertLe(value, maxValue, "the UI's shares are worth at most the maximum");
+        assertGe(value + 2, maxValue, "BENQI's rounding costs at most 2 wei");
+
+        (bool ok, bytes memory err) = _trySell(v, h.getSharesByPooledAvax(maxValue * 101 / 100));
+        assertFalse(ok, "1% more fails");
+        bytes4 reason = bytes4(err);
+        assertTrue(
+            reason == ExitVault.SaleTooLarge.selector || reason == ExitVault.UtilizationCapExceeded.selector, "on a cap"
+        );
+
+        if (value < MIN_SALE_AVAX) {
+            // the documented edge: a maximum within 2 wei of the minimum can round below it
+            assertLt(maxValue, MIN_SALE_AVAX + 2);
+            return;
+        }
+        _sell(v, seller, shares);
+        _assertReserve(v);
     }
 
     // ------------------------------------------------------------------ collect

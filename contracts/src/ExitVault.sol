@@ -24,6 +24,8 @@ import {IWAVAX} from "./interfaces/IWAVAX.sol";
 ///      - `collect` moves AVAX from queued to liquid and leaves totalAssets unchanged.
 ///      - Withdrawals are capped by liquid assets (`maxWithdraw`, `maxRedeem`): queued AVAX is paid out only after
 ///        it is collected.
+///      - Liquidity reserve: a sale may not leave more than `maxUtilizationBps` of totalAssets queued, so right after
+///        every sale the rest (20% with 8000) is liquid for withdrawals. `maxSaleAvaxValue` gives the UI's maximum.
 ///      Fee. fee = avaxValue * (feeAprBps * cooldownPeriod / 365 days + utilPremiumBps * utilizationBps / 1e4) / 1e4,
 ///      with BENQI's current `cooldownPeriod()` and the pre-sale utilization (so the rate does not depend on the size
 ///      of the sale), rounded up once and capped at avaxValue; payout = avaxValue - fee.
@@ -49,6 +51,11 @@ contract ExitVault is ERC4626, ReentrancyGuard {
     uint256 public immutable utilPremiumBps;
     /// @notice Largest payout of one sale as a share of liquid assets, in basis points (5000 = 50%).
     uint256 public immutable maxSaleBps;
+    /// @notice Largest share of totalAssets that may be queued in BENQI right after a sale, in basis points
+    ///         (8000 = 80%). Sales stop when the vault would be more than 80% queued, so at least 20% of totalAssets
+    ///         stays liquid for withdrawals at sale time. Withdrawals may then use that reserve; deposits and
+    ///         `collect` refill it.
+    uint256 public immutable maxUtilizationBps;
     /// @notice Most BENQI unlock requests the vault keeps open at once.
     uint256 public immutable maxOpenRequests;
     /// @notice Smallest sale, in AVAX value (wei).
@@ -64,6 +71,8 @@ contract ExitVault is ERC4626, ReentrancyGuard {
     error TooManyOpenRequests(uint256 openRequests, uint256 maxOpenRequests);
     error InsufficientLiquidity(uint256 payout, uint256 liquid);
     error SaleTooLarge(uint256 payout, uint256 maxPayout);
+    /// @param utilizationAfterBps Utilization the sale would leave, rounded up (so always above the cap).
+    error UtilizationCapExceeded(uint256 utilizationAfterBps, uint256 maxUtilizationBps);
     error SlippageExceeded(uint256 payout, uint256 minAvaxOut);
     error UnexpectedUnlockAmount(uint256 expected, uint256 actual);
     error NativeTransferFailed();
@@ -75,14 +84,17 @@ contract ExitVault is ERC4626, ReentrancyGuard {
         uint256 feeAprBps_,
         uint256 utilPremiumBps_,
         uint256 maxSaleBps_,
+        uint256 maxUtilizationBps_,
         uint256 maxOpenRequests_,
         uint256 minSaleAvax_
     ) ERC20("Wicket Exit Vault", "wEXIT") ERC4626(IERC20(address(wavax_))) {
         if (address(wavax_) == address(0) || address(stakedAvax_) == address(0)) {
             revert ZeroAddress();
         }
-        if (feeAprBps_ > BPS || utilPremiumBps_ > BPS || maxSaleBps_ == 0 || maxSaleBps_ > BPS || maxOpenRequests_ == 0)
-        {
+        if (
+            feeAprBps_ > BPS || utilPremiumBps_ > BPS || maxSaleBps_ == 0 || maxSaleBps_ > BPS
+                || maxUtilizationBps_ == 0 || maxUtilizationBps_ > BPS || maxOpenRequests_ == 0
+        ) {
             revert InvalidParameter();
         }
         wavax = wavax_;
@@ -90,6 +102,7 @@ contract ExitVault is ERC4626, ReentrancyGuard {
         feeAprBps = feeAprBps_;
         utilPremiumBps = utilPremiumBps_;
         maxSaleBps = maxSaleBps_;
+        maxUtilizationBps = maxUtilizationBps_;
         maxOpenRequests = maxOpenRequests_;
         minSaleAvax = minSaleAvax_;
     }
@@ -112,9 +125,10 @@ contract ExitVault is ERC4626, ReentrancyGuard {
 
         IStakedAvax.WithdrawalRequest[] memory requests = openRequests();
         uint256 liquid = liquidAssets();
+        uint256 queued = _sumAvax(requests);
         uint256 avaxValue;
         uint256 fee;
-        (avaxValue, fee, payout) = _quote(shares, liquid, _sumAvax(requests));
+        (avaxValue, fee, payout) = _quote(shares, liquid, queued);
 
         if (avaxValue < minSaleAvax) revert SaleBelowMinimum(avaxValue, minSaleAvax);
         uint256 open = requests.length;
@@ -122,6 +136,9 @@ contract ExitVault is ERC4626, ReentrancyGuard {
         if (payout > liquid) revert InsufficientLiquidity(payout, liquid);
         uint256 maxPayout = liquid * maxSaleBps / BPS;
         if (payout > maxPayout) revert SaleTooLarge(payout, maxPayout);
+        // After the sale, queued + avaxValue is queued out of totalAssets = liquid - payout + queued + avaxValue,
+        // which is liquid + queued + fee.
+        _revertIfOverUtilized(queued + avaxValue, liquid + queued + fee);
         if (payout < minAvaxOut) revert SlippageExceeded(payout, minAvaxOut);
 
         IERC20(address(stakedAvax)).safeTransferFrom(msg.sender, address(this), shares);
@@ -160,6 +177,31 @@ contract ExitVault is ERC4626, ReentrancyGuard {
     /// @return payout avaxValue - fee, paid in native AVAX.
     function quoteSell(uint256 shares) external view returns (uint256 avaxValue, uint256 fee, uint256 payout) {
         return _quote(shares, liquidAssets(), queuedAssets());
+    }
+
+    /// @notice Largest BENQI AVAX value (`avaxValue`) one sale can have right now, for the UI's maximum. 0 means the
+    ///         UI offers no sale now: every request slot is taken, or the room left is below `minSaleAvax`.
+    /// @dev Conservative, so that a sale of this value always passes. Both bounds leave out the fee, and a fee only
+    ///      relaxes them (payout = avaxValue - fee, and the fee stays in totalAssets); a slightly larger sale may
+    ///      therefore still pass.
+    ///      - avaxValue <= liquid * maxSaleBps / BPS, which is at most liquid: the payout passes
+    ///        `InsufficientLiquidity` and `SaleTooLarge`.
+    ///      - avaxValue <= maxUtilizationBps * (liquid + queued) / BPS - queued (0 if negative): the sale passes
+    ///        `UtilizationCapExceeded`.
+    ///      The UI converts the value to sAVAX shares with BENQI's `getSharesByPooledAvax`, which rounds down (and
+    ///      reverts on 0, so check for 0 first). Those shares are worth at most this value, so the sale stays within
+    ///      every cap; only a value within a wei or two of `minSaleAvax` can round below that minimum.
+    function maxSaleAvaxValue() external view returns (uint256 avaxValue) {
+        IStakedAvax.WithdrawalRequest[] memory requests = openRequests();
+        if (requests.length >= maxOpenRequests) return 0;
+        uint256 liquid = liquidAssets();
+        uint256 queued = _sumAvax(requests);
+
+        avaxValue = liquid * maxSaleBps / BPS;
+        uint256 maxQueued = (liquid + queued) * maxUtilizationBps / BPS;
+        uint256 utilizationRoom = maxQueued > queued ? maxQueued - queued : 0;
+        if (utilizationRoom < avaxValue) avaxValue = utilizationRoom;
+        if (avaxValue < minSaleAvax) return 0;
     }
 
     /// @notice WAVAX plus native AVAX held by the vault.
@@ -249,6 +291,13 @@ contract ExitVault is ERC4626, ReentrancyGuard {
         fee = Math.mulDiv(avaxValue, rateNumerator, BPS * BPS * YEAR, Math.Rounding.Ceil);
         if (fee > avaxValue) fee = avaxValue;
         payout = avaxValue - fee;
+    }
+
+    /// @dev Enforces queuedAfter / totalAfter <= maxUtilizationBps / BPS, without rounding.
+    function _revertIfOverUtilized(uint256 queuedAfter, uint256 totalAfter) private view {
+        if (queuedAfter * BPS > maxUtilizationBps * totalAfter) {
+            revert UtilizationCapExceeded(Math.ceilDiv(queuedAfter * BPS, totalAfter), maxUtilizationBps);
+        }
     }
 
     function _utilization(uint256 liquid, uint256 queued) private pure returns (uint256) {

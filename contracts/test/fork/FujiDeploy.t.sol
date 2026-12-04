@@ -47,6 +47,7 @@ contract FujiDeployForkTest is Test {
         assertEq(vault.feeAprBps(), 1200);
         assertEq(vault.utilPremiumBps(), 20);
         assertEq(vault.maxSaleBps(), 5000);
+        assertEq(vault.maxUtilizationBps(), 8000);
         assertEq(vault.maxOpenRequests(), 30);
         assertEq(vault.minSaleAvax(), 0.001 ether);
         assertEq(vault.decimals(), 24);

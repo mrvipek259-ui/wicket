@@ -33,7 +33,9 @@ contract ExitVaultGasTest is Test {
     function _vaultWith(uint256 maxOpen, uint256 openRequests) internal returns (ExitVault vault) {
         wavax = new WAVAXMock();
         sAvax = new MockStakedAvax();
-        vault = new ExitVault(IWAVAX(address(wavax)), IStakedAvax(address(sAvax)), 1200, 20, 5000, maxOpen, 0.001 ether);
+        vault = new ExitVault(
+            IWAVAX(address(wavax)), IStakedAvax(address(sAvax)), 1200, 20, 5000, 8000, maxOpen, 0.001 ether
+        );
         vm.deal(lp, 20_000 ether);
         vm.startPrank(lp);
         wavax.deposit{value: 20_000 ether}();

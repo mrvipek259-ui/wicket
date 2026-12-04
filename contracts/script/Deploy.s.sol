@@ -19,6 +19,7 @@ contract Deploy is Script {
     uint256 internal constant FEE_APR_BPS = 1200; // 12% a year over BENQI's cooldown
     uint256 internal constant UTIL_PREMIUM_BPS = 20; // +0.20% at 100% utilization, linear
     uint256 internal constant MAX_SALE_BPS = 5000; // one payout <= 50% of liquid assets
+    uint256 internal constant MAX_UTILIZATION_BPS = 8000; // a sale leaves <= 80% queued: a 20% liquid reserve
     uint256 internal constant MAX_OPEN_REQUESTS = 30; // gas bound, see test/ExitVaultGas.t.sol
     uint256 internal constant MIN_SALE_AVAX = 0.001 ether;
 
@@ -32,6 +33,7 @@ contract Deploy is Script {
             FEE_APR_BPS,
             UTIL_PREMIUM_BPS,
             MAX_SALE_BPS,
+            MAX_UTILIZATION_BPS,
             MAX_OPEN_REQUESTS,
             MIN_SALE_AVAX
         );

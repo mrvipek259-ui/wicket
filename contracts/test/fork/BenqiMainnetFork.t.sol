@@ -34,7 +34,7 @@ contract BenqiMainnetForkTest is Test {
     }
 
     function _newVault(uint256 maxOpen) internal returns (ExitVault) {
-        return new ExitVault(WAVAX, SAVAX, 1200, 20, 5000, maxOpen, 0.001 ether);
+        return new ExitVault(WAVAX, SAVAX, 1200, 20, 5000, 8000, maxOpen, 0.001 ether);
     }
 
     function _deposit(ExitVault v, uint256 assets) internal {

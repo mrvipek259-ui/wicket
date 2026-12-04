@@ -13,9 +13,9 @@ Dependencies are git submodules under `lib/`: forge-std v1.17.0 and OpenZeppelin
 | `src/interfaces/IWAVAX.sol` | WETH9-style wrapped AVAX. |
 | `script/Deploy.s.sol` | Fuji deployment: `MockStakedAvax`, then `ExitVault` on Fuji WAVAX `0xd00ae08403B9bbb9124bB305C09058E32C39A48c`. Refuses any other chain. |
 
-Vault parameters used on Fuji: fee 12% a year over BENQI's cooldown (`feeAprBps = 1200`), utilization premium 0.20% at 100% utilization (`utilPremiumBps = 20`), one payout at most 50% of liquid assets (`maxSaleBps = 5000`), at most 30 open BENQI requests (`maxOpenRequests = 30`), smallest sale 0.001 AVAX. Vault shares have 24 decimals (6 virtual-share decimals against the first-depositor inflation attack).
+Vault parameters used on Fuji: fee 12% a year over BENQI's cooldown (`feeAprBps = 1200`), utilization premium 0.20% at 100% utilization (`utilPremiumBps = 20`), one payout at most 50% of liquid assets (`maxSaleBps = 5000`), a sale may leave at most 80% of `totalAssets` queued, so at least 20% stays liquid for withdrawals (`maxUtilizationBps = 8000`), at most 30 open BENQI requests (`maxOpenRequests = 30`), smallest sale 0.001 AVAX. Vault shares have 24 decimals (6 virtual-share decimals against the first-depositor inflation attack).
 
-Accounting: `totalAssets = liquid (WAVAX + native AVAX) + queued (AVAX of the vault's open BENQI requests, read live from BENQI)`. A sale raises `totalAssets` by exactly the fee; `collect` moves AVAX from queued to liquid and leaves `totalAssets` unchanged. Withdrawals are capped by liquid assets.
+Accounting: `totalAssets = liquid (WAVAX + native AVAX) + queued (AVAX of the vault's open BENQI requests, read live from BENQI)`. A sale raises `totalAssets` by exactly the fee; `collect` moves AVAX from queued to liquid and leaves `totalAssets` unchanged. Withdrawals are capped by liquid assets. Sales stop at 80% utilization, so the 20% reserve is there for withdrawals at sale time; withdrawals may then use it, and deposits and `collect` refill it. `maxSaleAvaxValue()` gives the UI the largest sale that passes right now (in AVAX; the UI converts it to sAVAX with BENQI's `getSharesByPooledAvax`), or 0 when selling is not possible.
 
 ## Build and test
 
