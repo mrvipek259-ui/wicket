@@ -47,6 +47,21 @@
       "what": "A depositor seeds the vault: deposits 0.2 WAVAX and receives wEXIT shares",
       "chainId": 43113,
       "txHash": "0x7da9fb68e7402e99e5b49156dddb94b78668ff860244338224218ccbc6845949"
+    },
+    {
+      "what": "A holder gets test sAVAX from the mock: 0.021 AVAX in, 0.021 sAVAX out at the mock 1:1 rate",
+      "chainId": 43113,
+      "txHash": "0x2aa347474680b92bf0671370b06647aab1e1135f682ad05c938fec4d446e0cc6"
+    },
+    {
+      "what": "The holder sells 0.02 sAVAX and receives 0.0199868 AVAX in the same transaction; the 0.00001315 AVAX fee stays in the vault and the vault queues the sAVAX in the mock unstaking queue",
+      "chainId": 43113,
+      "txHash": "0x6f81c515f86c5c9f66e95a4c16af6e25f539d89c98af75051c0706674b0273df"
+    },
+    {
+      "what": "180 seconds later, collect() brings the 0.02 AVAX back into the vault (anyone can call it); 1 wEXIT is now worth 1.0000657 AVAX",
+      "chainId": 43113,
+      "txHash": "0x34e8610923e6f8815382ffcef361227b63f3e050fe92b215c2d52d168bf3c8a0"
     }
   ],
   "mocked": [

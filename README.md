@@ -88,6 +88,9 @@ and the explorer for verified source. If your project deploys nothing, write
 | What happens | Network | Explorer link |
 |---|---|---|
 | A depositor seeds the vault: deposits 0.2 WAVAX and receives `wEXIT` shares | Avalanche Fuji | [tx 0x7da9…5949](https://testnet.snowtrace.io/tx/0x7da9fb68e7402e99e5b49156dddb94b78668ff860244338224218ccbc6845949) |
+| A holder gets test sAVAX from the mock: 0.021 AVAX in, 0.021 sAVAX out at the mock's 1:1 rate | Avalanche Fuji | [tx 0x2aa3…0cc6](https://testnet.snowtrace.io/tx/0x2aa347474680b92bf0671370b06647aab1e1135f682ad05c938fec4d446e0cc6) |
+| The holder sells 0.02 sAVAX and receives 0.0199868 AVAX in the same transaction. The 0.00001315 AVAX fee stays in the vault, and the vault queues the 0.02 sAVAX in the mock's unstaking queue | Avalanche Fuji | [tx 0x6f81…73df](https://testnet.snowtrace.io/tx/0x6f81c515f86c5c9f66e95a4c16af6e25f539d89c98af75051c0706674b0273df) |
+| 180 seconds later, `collect()` brings the 0.02 AVAX back into the vault. Anyone can call it. 1 `wEXIT` is now worth 1.0000657 AVAX | Avalanche Fuji | [tx 0x34e8…c8a0](https://testnet.snowtrace.io/tx/0x34e8610923e6f8815382ffcef361227b63f3e050fe92b215c2d52d168bf3c8a0) |
 
 ### 3.3 Own Avalanche L1
 
@@ -293,7 +296,7 @@ TODO: a short tree of the important folders and files, e.g.
 | Depositor side (ERC-4626 `deposit`, `mint`, `withdraw`, `redeem`) | ✅ Working | Withdrawals are limited to liquid assets |
 | BENQI sAVAX on Fuji | 🧪 Mocked | `MockStakedAvax`, declared, because BENQI is not on Fuji: 1:1 rate, no rewards, 180 s maturity |
 | Integration with real BENQI sAVAX | ✅ Working on a mainnet fork | `test_sellQueueCollect_onRealBenqi`; nothing is deployed on mainnet |
-| Frontend and live demo | ❌ Not started | Next.js and wagmi/viem on Vercel |
+| Frontend and live demo | 🟡 Partial | `frontend/` (Next.js, wagmi/viem) runs locally against the Fuji contracts; not deployed yet |
 
 **Known limitations:**
 - On Fuji, BENQI is a declared mock: 1:1 rate, no rewards, and the 48-hour queue shortened to 180 seconds.
