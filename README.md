@@ -2,7 +2,7 @@
 
 **Your sAVAX becomes AVAX now, not after BENQI's 48-hour unstaking queue. Depositors who take on the wait earn the fee.**
 
-**Status:** contracts deployed and verified on Avalanche Fuji; frontend and live demo in progress, due 5 Dec, 16:30 Istanbul.
+**Status:** working end to end on Avalanche Fuji. Live demo: https://wicket-rust.vercel.app. On Fuji, BENQI's sAVAX is a declared mock (see section 13).
 
 <!-- Optional: a logo or a hero screenshot. Put images in docs/assets/. -->
 <!-- ![Screenshot](docs/assets/hero.png) -->
@@ -19,14 +19,14 @@
 | **Challenge / track** | Lending & Yield |
 | **Short description** | TODO: 2 to 3 sentences. The problem, what you built, why it matters. |
 | **Repository** | https://github.com/mrvipek259-ui/wicket |
-| **Live demo** | TODO: URL of the deployed frontend that talks to your contracts (required; Vercel or similar, not localhost, not a tunnel) |
+| **Live demo** | https://wicket-rust.vercel.app |
 | **Demo video** | TODO: 2.5 minutes at most (YouTube, Loom, Drive with public access) |
 | **Pitch deck** | TODO: link with public access, or "N/A" (optional) |
 | **Network** | Avalanche Fuji (43113) |
 | **L1 bonus claimed** | No |
 | **Tech stack** | TODO: one line, e.g. Solidity, Foundry, Next.js, viem, Chainlink |
 | **Team** | [Marwa İpek](#14-team), solo builder |
-| **Status** | TODO: Working end to end / Partially working / Prototype with mocked parts |
+| **Status** | Working end to end on Fuji. BENQI's sAVAX is a declared mock there, because BENQI is not on Fuji ([section 13](#13-what-works-what-does-not)) |
 
 ## 2. Event partner technologies
 
@@ -132,11 +132,24 @@ TODO: What you built and how it solves the problem. Describe the user's path thr
 
 <!-- Screenshots or GIFs of the real product. Put the files in docs/assets/. -->
 
-TODO: Screenshots of the key screens.
+Screenshots of the live site, 4 Dec 2026.
 
-<!-- ![Main screen](docs/assets/screenshot-1.png) -->
+**Sell:** what you sell and what you receive, Wicket next to BENQI's queue, and one button that walks through the steps. Taken with a read-only test wallet connected.
 
-**How to try it:** TODO: "do X - see Y" steps a judge can finish in under two minutes, plus any test wallet, faucet link or sample input they need. Never put real secrets or private keys here.
+![Sell tab: 0.01 sAVAX in, 0.009993 AVAX out; Wicket pays now at a 0.066% fee, BENQI's queue pays in 48 h with no fee; step 1 of 3](docs/assets/sell.png)
+
+**Earn:** the vault's AVAX, what one share is worth, what is ready for sellers and what waits in BENQI's queue; deposit and withdraw; the queue with a countdown and a Collect button anyone can press.
+
+![Earn tab: 0.2 AVAX in the vault, 1 wEXIT worth 1.000098 AVAX, 0.2 AVAX ready for sellers, 0 AVAX in BENQI's queue](docs/assets/earn.png)
+
+**How to try it** (the sale takes about two minutes):
+
+1. Open https://wicket-rust.vercel.app and connect Core or MetaMask on Avalanche Fuji. 0.02 test AVAX is enough; get it from the [Avalanche faucet](https://build.avax.network/console/primary-network/faucet).
+2. On **Sell**, keep 0.01 sAVAX and press the red button once per step: get test sAVAX (the mock mints it 1:1 for test AVAX), approve the vault once, sell. The sale pays the AVAX into your wallet in the same transaction.
+3. On **Earn**, the vault's BENQI queue now lists your sale with a countdown: 3 minutes here, 48 hours on BENQI. The vault waits, not you. When the countdown ends, anyone can press **Collect** and the AVAX goes back into the vault.
+4. To take the other side, deposit AVAX on **Earn**: wrap, approve once, deposit. Each sale's fee raises what 1 wEXIT is worth.
+
+No private keys or special accounts are needed: any browser wallet on Fuji works.
 
 ## 8. Architecture
 
@@ -296,7 +309,7 @@ TODO: a short tree of the important folders and files, e.g.
 | Depositor side (ERC-4626 `deposit`, `mint`, `withdraw`, `redeem`) | ✅ Working | Withdrawals are limited to liquid assets |
 | BENQI sAVAX on Fuji | 🧪 Mocked | `MockStakedAvax`, declared, because BENQI is not on Fuji: 1:1 rate, no rewards, 180 s maturity |
 | Integration with real BENQI sAVAX | ✅ Working on a mainnet fork | `test_sellQueueCollect_onRealBenqi`; nothing is deployed on mainnet |
-| Frontend and live demo | 🟡 Partial | `frontend/` (Next.js, wagmi/viem) runs locally against the Fuji contracts; not deployed yet |
+| Frontend and live demo | ✅ Working | https://wicket-rust.vercel.app (`frontend/`, Next.js and wagmi/viem on Vercel) reads and writes the Fuji contracts. A sale and a Collect were made with this frontend and the Core wallet; deposit and withdraw from the UI are not yet tried with a wallet |
 
 **Known limitations:**
 - On Fuji, BENQI is a declared mock: 1:1 rate, no rewards, and the 48-hour queue shortened to 180 seconds.

@@ -18,7 +18,7 @@
   "links": {
     "repository": "https://github.com/mrvipek259-ui/wicket",
     "demoVideo": "TODO: public link, 2.5 minutes at most",
-    "liveDemo": "TODO: deployed frontend URL (Vercel or similar)",
+    "liveDemo": "https://wicket-rust.vercel.app",
     "pitchDeck": ""
   },
   "network": "fuji",

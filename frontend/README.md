@@ -1,6 +1,6 @@
 # Wicket frontend
 
-The web app for Wicket on Avalanche Fuji (chain ID 43113). One page with two tabs:
+The web app for Wicket on Avalanche Fuji (chain ID 43113), live at https://wicket-rust.vercel.app. One page with two tabs:
 
 - **Sell.** What you sell and what you receive, Wicket next to BENQI's queue (when the AVAX arrives, and the fee), and one sentence with the result. One button walks through the steps: get test sAVAX from the mock, approve the vault once, sell.
 - **Earn.** The vault's AVAX, the share price, what is ready for sellers and what waits in BENQI's queue. Deposit wraps AVAX, approves once and deposits. Withdraw pays WAVAX; Unwrap turns it back into AVAX. The queue lists the vault's BENQI requests with a countdown and a Collect button anyone can press.
@@ -24,6 +24,10 @@ To sign, use a browser wallet such as Core or MetaMask on Avalanche Fuji. Test A
 npm run lint
 npm run build
 ```
+
+## Deploy
+
+The live site is deployed from this folder with the Vercel CLI (`npx vercel deploy --prod`). The Vercel project is not connected to the GitHub repository, so a push does not redeploy it.
 
 ## Contract addresses and ABIs
 
