@@ -3,37 +3,34 @@
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* Neutrals */
-  --color-page: #f4f5f7;
-  --color-surface: #ffffff;
-  --color-field: #f4f5f7;
-  --color-line: #e3e5e9;
-  --color-ink: #15171c;
-  --color-muted: #5f6672;
-  --color-faint: #9399a4;
+  /* Dark only. Neutrals, from the page background up to the text. */
+  --color-page: #0b0d10;
+  --color-surface: #13161b;
+  --color-raise: #1a1e24;
+  --color-line: #242931;
+  --color-coin: #464e5a;
+  --color-faint: #69727d;
+  --color-muted: #96a0ab;
+  --color-ink: #eceff2;
 
-  /* Avalanche red, the one accent. `accent` is the brand red (logo, AVAX icon); `accent-strong`
-     is the same red, darker, for buttons and text so white and red text stay readable. */
+  /* Avalanche red, the one accent. `accent` is the brand red of the logo and the AVAX coin; `accent-strong`
+     fills the main button and the selected option, dark enough for white text (4.9:1). */
   --color-accent: #e84142;
-  --color-accent-strong: #c92f2e;
-  --color-accent-hover: #ad2423;
-  --color-accent-tint: #fdf1f1;
-  --color-accent-tint-hover: #fbe3e3;
+  --color-accent-strong: #d23234;
+  --color-accent-hover: #bb2a2c;
 
-  /* Status */
-  --color-good: #146c40;
-  --color-good-tint: #e8f5ee;
-  --color-warn: #845600;
-  --color-warn-tint: #fff5dc;
+  /* Status text */
+  --color-good: #46cf86;
+  --color-warn: #f2b544;
 }
 
 @layer base {
   html {
-    color-scheme: light;
+    color-scheme: dark;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent-strong);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
 }

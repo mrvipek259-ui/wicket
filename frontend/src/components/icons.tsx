@@ -14,11 +14,11 @@ export function AvaxIcon({ size = 24 }: { size?: number }) {
   );
 }
 
-/** Staked AVAX: the same mark on a dark coin with an inner ring. */
+/** Staked AVAX: the same mark on a grey coin with an inner ring. */
 export function SavaxIcon({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <circle cx="12" cy="12" r="12" className="fill-ink" />
+      <circle cx="12" cy="12" r="12" className="fill-coin" />
       <circle cx="12" cy="12" r="10.1" fill="none" stroke="white" strokeOpacity="0.28" strokeWidth="0.9" />
       <path d={MARK} fill="white" stroke="white" strokeWidth="0.9" strokeLinejoin="round" />
     </svg>
@@ -59,12 +59,6 @@ export const ChevronDownIcon = (props: IconProps & { size?: number }) => (
 export const ExternalIcon = (props: IconProps & { size?: number }) => (
   <Stroke size={12} {...props}>
     <path d="M8 16 16 8M9.5 8H16v6.5" />
-  </Stroke>
-);
-
-export const CheckIcon = (props: IconProps & { size?: number }) => (
-  <Stroke {...props}>
-    <path d="m5 12.5 4.5 4.5L19 7.5" />
   </Stroke>
 );
 

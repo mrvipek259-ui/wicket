@@ -3,11 +3,15 @@
 import { useId, type ReactNode } from "react";
 import type { TxState } from "@/hooks/useTx";
 import { txUrl } from "@/lib/config";
-import { AvaxIcon, CheckIcon, ExternalIcon, SavaxIcon, Spinner } from "./icons";
+import { AvaxIcon, ChevronDownIcon, ExternalIcon, SavaxIcon, Spinner } from "./icons";
 
 export function Card({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">{children}</div>;
+  return <div className="flex flex-col gap-5 rounded-[20px] border border-line bg-surface p-4 sm:p-5">{children}</div>;
 }
+
+/** The one red button of a form. */
+export const primaryButton =
+  "min-h-12 w-full rounded-[14px] bg-accent-strong px-4 py-3 text-[15px] leading-6 font-semibold text-balance text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted";
 
 export function PrimaryButton({
   children,
@@ -19,12 +23,7 @@ export function PrimaryButton({
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="min-h-12 w-full rounded-xl bg-accent-strong px-4 py-3 text-[15px] leading-6 font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
-    >
+    <button type="button" onClick={onClick} disabled={disabled} className={primaryButton}>
       {children}
     </button>
   );
@@ -44,7 +43,7 @@ export function SecondaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="min-h-11 w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-sm leading-5 font-semibold text-ink transition-colors hover:bg-field disabled:cursor-not-allowed disabled:text-muted"
+      className="min-h-[46px] w-full rounded-[14px] border border-line px-4 py-2.5 text-sm leading-5 font-semibold text-balance text-ink transition-colors hover:border-faint disabled:cursor-not-allowed disabled:text-muted"
     >
       {children}
     </button>
@@ -58,7 +57,7 @@ export function FieldButton({ children, onClick, title }: { children: ReactNode;
       type="button"
       onClick={onClick}
       title={title}
-      className="rounded-md px-1 font-semibold text-accent-strong transition-colors hover:text-accent-hover"
+      className="rounded-md px-1 font-semibold text-ink transition-colors hover:text-muted"
     >
       {children}
     </button>
@@ -90,11 +89,11 @@ export function TokenField({
     <div
       role={onChange ? undefined : "group"}
       aria-labelledby={onChange ? undefined : id}
-      className="rounded-xl bg-field px-4 py-3 focus-within:ring-2 focus-within:ring-accent-strong/30"
+      className="rounded-[14px] border border-line px-4 py-3 transition-colors focus-within:border-muted"
     >
       <div className="flex min-h-6 items-center justify-between gap-3 text-[13px] text-muted">
         {onChange ? <label htmlFor={id}>{label}</label> : <span id={id}>{label}</span>}
-        {aside && <div className="flex items-center gap-1.5 tabular-nums">{aside}</div>}
+        {aside && <div className="flex items-center gap-2 tabular-nums">{aside}</div>}
       </div>
       <div className="mt-1 flex items-center gap-3">
         {onChange ? (
@@ -120,10 +119,10 @@ export function TokenField({
   );
 }
 
-/** Label and value rows under a form: rate, fee, limits. */
+/** Label and value rows: rate, limits, your position. */
 export function Details({ rows }: { rows: [label: string, value: ReactNode][] }) {
   return (
-    <dl className="flex flex-col gap-2 px-1 text-[13px]">
+    <dl className="flex flex-col gap-2 text-[13px]">
       {rows.map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-4">
           <dt className="text-muted">{label}</dt>
@@ -134,6 +133,22 @@ export function Details({ rows }: { rows: [label: string, value: ReactNode][] })
   );
 }
 
+/** "Details" that opens the rows on a click. */
+export function DetailsFold({ rows }: { rows: [label: string, value: ReactNode][] }) {
+  return (
+    <details className="group">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-[13px] font-medium text-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+        Details
+        <ChevronDownIcon size={14} className="transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="mt-3">
+        <Details rows={rows} />
+      </div>
+    </details>
+  );
+}
+
+/** Two or more choices: the chosen one filled red, the others outlined. */
 export function Segmented<T extends string>({
   label,
   options,
@@ -146,15 +161,17 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-xl bg-field p-1">
+    <div role="group" aria-label={label} className="flex gap-2">
       {options.map((option) => (
         <button
           key={option.id}
           type="button"
           aria-pressed={value === option.id}
           onClick={() => onChange(option.id)}
-          className={`h-9 flex-1 rounded-lg text-sm font-medium transition-colors ${
-            value === option.id ? "bg-surface text-ink shadow-[0_1px_2px_rgb(21_23_28/0.08)]" : "text-muted hover:text-ink"
+          className={`h-11 flex-1 rounded-xl border text-sm font-semibold transition-colors ${
+            value === option.id
+              ? "border-accent-strong bg-accent-strong text-white"
+              : "border-line text-muted hover:border-faint hover:text-ink"
           }`}
         >
           {option.label}
@@ -165,8 +182,7 @@ export function Segmented<T extends string>({
 }
 
 export function Notice({ tone, children }: { tone: "info" | "warn"; children: ReactNode }) {
-  const style = tone === "warn" ? "bg-warn-tint text-warn" : "bg-field text-muted";
-  return <p className={`rounded-xl px-3.5 py-2.5 text-[13px] leading-5 ${style}`}>{children}</p>;
+  return <p className={`text-[13px] leading-5 text-pretty ${tone === "warn" ? "text-warn" : "text-muted"}`}>{children}</p>;
 }
 
 /** The line under a button: wallet prompt, pending, success with a Snowtrace link, or a plain-language error. */
@@ -179,7 +195,7 @@ export function TxNote({ state }: { state: TxState }) {
       href={txUrl(state.hash)}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-0.5 font-medium whitespace-nowrap underline underline-offset-2"
+      className="inline-flex items-center gap-0.5 font-medium whitespace-nowrap text-ink underline underline-offset-2"
     >
       View on Snowtrace
       <ExternalIcon />
@@ -187,18 +203,15 @@ export function TxNote({ state }: { state: TxState }) {
   );
   if (state.status === "pending") return <Progress>Waiting for Avalanche Fuji… {link}</Progress>;
   return (
-    <p role="status" className="flex gap-2 rounded-xl bg-good-tint px-3.5 py-2.5 text-[13px] leading-5 text-good">
-      <CheckIcon size={14} className="mt-[3px] shrink-0" />
-      <span>
-        {state.note ?? `${state.step}: done.`} {link}
-      </span>
+    <p role="status" className="text-[13px] leading-5 text-pretty text-good">
+      {state.note ?? `${state.step}: done.`} {link}
     </p>
   );
 }
 
 function Progress({ children }: { children: ReactNode }) {
   return (
-    <p role="status" className="flex gap-2 rounded-xl bg-field px-3.5 py-2.5 text-[13px] leading-5 text-muted">
+    <p role="status" className="flex gap-2 text-[13px] leading-5 text-muted">
       <span className="mt-[3px] shrink-0">
         <Spinner />
       </span>

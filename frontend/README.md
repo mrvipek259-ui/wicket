@@ -2,7 +2,7 @@
 
 The web app for Wicket on Avalanche Fuji (chain ID 43113). One page with two tabs:
 
-- **Sell.** Wicket and BENQI's queue side by side (when the AVAX arrives, and the fee), then what you sell and what you receive. One button walks through the steps: get test sAVAX from the mock, approve the vault once, sell.
+- **Sell.** What you sell and what you receive, Wicket next to BENQI's queue (when the AVAX arrives, and the fee), and one sentence with the result. One button walks through the steps: get test sAVAX from the mock, approve the vault once, sell.
 - **Earn.** The vault's AVAX, the share price, what is ready for sellers and what waits in BENQI's queue. Deposit wraps AVAX, approves once and deposits. Withdraw pays WAVAX; Unwrap turns it back into AVAX. The queue lists the vault's BENQI requests with a countdown and a Collect button anyone can press.
 
 Next.js 16, React 19, wagmi 2, viem 2, Tailwind CSS 4.

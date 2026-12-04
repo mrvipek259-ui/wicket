@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { DApp, TestnetLine, TestnetNote } from "@/components/DApp";
-import { AvaxIcon, ChevronDownIcon, ExternalIcon } from "@/components/icons";
-import { TabList, TabPanel, TabsProvider } from "@/components/Tabs";
+import { ChevronDownIcon, ExternalIcon } from "@/components/icons";
+import { ForTab, TabList, TabPanel, TabsProvider } from "@/components/Tabs";
 import { WalletButton } from "@/components/WalletButton";
 import { REPO, addressUrl } from "@/lib/config";
 import { FUJI_DEPLOYMENT } from "@/lib/contracts.generated";
@@ -32,55 +32,60 @@ const FAQ = [
 export default function Home() {
   return (
     <TabsProvider>
-      <Suspense fallback={<TestnetLine />}>
-        <TestnetNote />
-      </Suspense>
-
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-10 px-4 sm:h-16 sm:flex-nowrap sm:px-6">
-          <div className="flex h-14 items-center gap-2 sm:h-auto">
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 px-4 sm:h-16 sm:flex-nowrap sm:px-6">
+          <div className="flex h-14 items-center gap-2.5 sm:h-auto">
             <Logo />
             <span className="text-[17px] font-semibold tracking-tight">Wicket</span>
           </div>
-          <TabList className="order-last w-full sm:order-none sm:w-auto sm:self-stretch" />
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-ink sm:flex">
-              <AvaxIcon size={16} />
-              Avalanche Fuji
-            </span>
-            <Suspense fallback={<div className="h-9 w-[124px] rounded-lg bg-field" />}>
+          <div className="order-last flex w-full items-center justify-between gap-4 sm:order-none sm:ml-6 sm:w-auto sm:flex-1 sm:self-stretch">
+            <TabList className="self-stretch" />
+            <NetworkPill />
+          </div>
+          <div className="ml-auto flex items-center sm:ml-0">
+            <Suspense fallback={<div className="h-10 w-[130px] rounded-xl border border-line" />}>
               <WalletButton />
             </Suspense>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[480px] flex-1 px-4 pb-16 pt-8 sm:pt-12">
+      <main className="mx-auto w-full max-w-[480px] flex-1 px-4 pb-16 pt-7 sm:pt-12">
+        <div className="mb-6 px-1">
+          <ForTab tab="sell">
+            <Heading title="Sell sAVAX">Get AVAX now instead of waiting in BENQI&apos;s unstaking queue.</Heading>
+          </ForTab>
+          <ForTab tab="earn">
+            <Heading title="Earn the fee">Deposit AVAX. Every sale pays its fee to depositors.</Heading>
+          </ForTab>
+          <Suspense fallback={<TestnetLine />}>
+            <TestnetNote />
+          </Suspense>
+        </div>
+
         <TabPanel tab="sell">
-          <Heading title="Sell sAVAX">Get AVAX now instead of waiting in BENQI&apos;s unstaking queue.</Heading>
-          <Suspense fallback={<Placeholder height={516} />}>
+          <Suspense fallback={<Placeholder height={533} />}>
             <DApp tab="sell" />
           </Suspense>
         </TabPanel>
         <TabPanel tab="earn">
-          <Heading title="Earn the fee">Deposit AVAX. Every sale pays its fee to depositors.</Heading>
-          <Suspense fallback={<Placeholder height={556} />}>
+          <Suspense fallback={<Placeholder height={570} />}>
             <DApp tab="earn" />
           </Suspense>
         </TabPanel>
 
-        <section aria-labelledby="faq" className="mt-12">
+        <section aria-labelledby="faq" className="mt-14">
           <h2 id="faq" className="px-1 text-[15px] font-semibold">
             FAQ
           </h2>
-          <div className="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface">
+          <div className="mt-3 divide-y divide-line border-y border-line">
             {FAQ.map(({ q, a }) => (
-              <details key={q} className="group px-4 sm:px-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              <details key={q} className="group px-1">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
                   {q}
                   <ChevronDownIcon className="shrink-0 text-muted transition-transform group-open:rotate-180" />
                 </summary>
-                <p className="-mt-1 pb-4 text-sm leading-6 text-muted">{a}</p>
+                <p className="-mt-1 pb-4 text-sm leading-6 text-pretty text-muted">{a}</p>
               </details>
             ))}
           </div>
@@ -88,7 +93,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-[13px] text-muted sm:flex-row sm:justify-between sm:gap-8 sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-[13px] leading-5 text-muted sm:flex-row sm:justify-between sm:gap-8 sm:px-6">
           <p>
             Contracts on Avalanche Fuji, source verified:{" "}
             <FooterLink href={addressUrl(FUJI_DEPLOYMENT.exitVault)}>ExitVault</FooterLink> ·{" "}
@@ -104,12 +109,22 @@ export default function Home() {
   );
 }
 
+/** The network the page runs on. */
+function NetworkPill() {
+  return (
+    <span className="inline-flex h-7 shrink-0 items-center gap-2 rounded-full bg-good/15 px-2.5 text-[12.5px] font-medium text-good">
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+      Fuji testnet
+    </span>
+  );
+}
+
 function Heading({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mb-5 px-1">
-      <h1 className="text-[26px] font-semibold tracking-tight">{title}</h1>
-      <p className="mt-1 text-[15px] text-pretty text-muted">{children}</p>
-    </div>
+    <>
+      <h1 className="text-[28px] leading-9 font-semibold tracking-tight">{title}</h1>
+      <p className="mt-1 text-[15px] leading-6 text-pretty text-muted">{children}</p>
+    </>
   );
 }
 
@@ -117,7 +132,7 @@ function Heading({ title, children }: { title: string; children: ReactNode }) {
 function Placeholder({ height }: { height: number }) {
   return (
     <div
-      className="rounded-2xl border border-line bg-surface motion-safe:animate-pulse"
+      className="rounded-[20px] border border-line bg-surface motion-safe:animate-pulse"
       style={{ height }}
       role="status"
       aria-label="Loading live data"
@@ -131,7 +146,7 @@ function FooterLink({ href, children }: { href: string; children: ReactNode }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-0.5 text-ink underline decoration-line underline-offset-2 transition-colors hover:decoration-ink"
+      className="inline-flex items-center gap-0.5 text-ink underline decoration-faint underline-offset-2 transition-colors hover:decoration-ink"
     >
       {children}
       <ExternalIcon className="text-muted" />

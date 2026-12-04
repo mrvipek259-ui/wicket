@@ -14,7 +14,7 @@ export function DApp({ tab }: { tab: Tab }) {
   return tab === "sell" ? <SellCard /> : <EarnCard />;
 }
 
-/** The testnet line at the top of the page, with the queue lengths read live from both chains. */
+/** The testnet line under the page title, with the queue lengths read live from both chains. */
 export function TestnetNote() {
   use(browser("The queue lengths are read from the chain in the browser."));
   const v = useVault();
@@ -33,15 +33,17 @@ export function TestnetLine({
   offline?: boolean;
 }) {
   return (
-    <div className="bg-ink text-[13px] leading-5 text-white/75">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-5 gap-y-0.5 px-4 py-2 text-center sm:px-6">
-        <p>
-          <span className="font-medium text-white">Avalanche Fuji testnet.</span> sAVAX here is a declared mock of BENQI; its{" "}
-          {mock !== undefined ? duration(mock) : "…"} queue runs in {demo !== undefined ? duration(demo) : "…"}.
-        </p>
-        {mainnet !== undefined && <p>Real BENQI on mainnet now: {duration(mainnet)} queue</p>}
-        {offline && <p className="font-medium text-white">Cannot reach Avalanche Fuji right now. Retrying…</p>}
-      </div>
-    </div>
+    <p className="mt-3 text-[13px] leading-5 text-pretty text-muted">
+      sAVAX here is a declared mock of BENQI; its{" "}
+      <span className="whitespace-nowrap">{mock !== undefined ? duration(mock) : "…"} queue</span> runs in{" "}
+      <span className="whitespace-nowrap">{demo !== undefined ? duration(demo) : "…"}.</span>
+      {mainnet !== undefined && (
+        <>
+          {" "}
+          Real BENQI on mainnet now: <span className="whitespace-nowrap">{duration(mainnet)} queue.</span>
+        </>
+      )}
+      {offline && <span className="font-medium text-warn"> Cannot reach Avalanche Fuji right now. Retrying…</span>}
+    </p>
   );
 }

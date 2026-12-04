@@ -4,12 +4,12 @@ import { use, useState } from "react";
 import { browser } from "react-dom";
 import { useAccount, useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { fuji } from "@/lib/config";
-import { shortAddress } from "@/lib/format";
+import { fmt, shortAddress } from "@/lib/format";
+import { primaryButton } from "./ui";
 
+/** The outlined header button: connect, switch to Fuji, or the connected address. */
 const quiet =
-  "flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-field";
-const tinted =
-  "flex h-9 items-center gap-2 rounded-lg bg-accent-tint px-3.5 text-sm font-semibold whitespace-nowrap text-accent-strong transition-colors hover:bg-accent-tint-hover disabled:opacity-70";
+  "flex h-10 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-medium whitespace-nowrap text-ink transition-colors hover:border-faint disabled:text-muted";
 
 /** Header button: connect, switch to Fuji, or show the connected address (click to disconnect). */
 export function WalletButton() {
@@ -21,7 +21,7 @@ export function WalletButton() {
   if (!isConnected || !address) return <ConnectButton />;
   if (chainId !== fuji.id) {
     return (
-      <button type="button" disabled={isPending} onClick={() => switchChain({ chainId: fuji.id })} className={tinted}>
+      <button type="button" disabled={isPending} onClick={() => switchChain({ chainId: fuji.id })} className={quiet}>
         Switch to Fuji
       </button>
     );
@@ -31,6 +31,25 @@ export function WalletButton() {
       <span className="h-2 w-2 rounded-full bg-good" aria-hidden />
       <span className="tabular-nums">{shortAddress(address)}</span>
     </button>
+  );
+}
+
+/** The line under a form while a wallet is connected: address, AVAX balance, Disconnect. */
+export function WalletLine({ balance }: { balance?: bigint }) {
+  const { address, isConnected } = useAccount();
+  const { disconnect } = useDisconnect();
+  if (!isConnected || !address) return null;
+  return (
+    <p className="px-1 text-[13px] leading-5 text-muted">
+      Wallet <span className="text-ink">{shortAddress(address)}</span> · {fmt(balance, 18, 4)} AVAX ·{" "}
+      <button
+        type="button"
+        onClick={() => disconnect()}
+        className="rounded-md font-medium text-ink underline decoration-faint underline-offset-2 transition-colors hover:decoration-ink"
+      >
+        Disconnect
+      </button>
+    </p>
   );
 }
 
@@ -53,17 +72,13 @@ export function ConnectButton({ wide = false }: { wide?: boolean }) {
         disabled={isPending}
         aria-expanded={options.length === 1 ? undefined : open}
         onClick={() => (options.length === 1 ? choose(0) : setOpen((o) => !o))}
-        className={
-          wide
-            ? "min-h-12 w-full rounded-xl bg-accent-strong px-4 py-3 text-[15px] leading-6 font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-70"
-            : tinted
-        }
+        className={wide ? primaryButton : quiet}
       >
         {isPending ? "Check your wallet…" : "Connect wallet"}
       </button>
       {open && (
         <ul
-          className={`absolute z-20 mt-2 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-[0_8px_24px_rgb(21_23_28/0.10)] ${
+          className={`absolute z-20 mt-2 overflow-hidden rounded-xl border border-line bg-surface py-1 ${
             wide ? "inset-x-0" : "right-0 w-60"
           }`}
         >
@@ -72,7 +87,7 @@ export function ConnectButton({ wide = false }: { wide?: boolean }) {
               <button
                 type="button"
                 onClick={() => choose(i)}
-                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink transition-colors hover:bg-field"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink transition-colors hover:bg-raise"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- wallet icons are data URIs from EIP-6963 */}
                 {c.icon ? <img src={c.icon} alt="" className="h-5 w-5" /> : null}
@@ -87,7 +102,7 @@ export function ConnectButton({ wide = false }: { wide?: boolean }) {
           className={
             wide
               ? "mt-2 text-[13px] text-warn"
-              : "absolute right-0 top-full z-20 mt-2 w-64 rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-warn shadow-[0_8px_24px_rgb(21_23_28/0.10)]"
+              : "absolute right-0 top-full z-20 mt-2 w-64 rounded-xl border border-line bg-surface px-3 py-2 text-[13px] text-warn"
           }
         >
           {/provider not found/i.test(error.message)

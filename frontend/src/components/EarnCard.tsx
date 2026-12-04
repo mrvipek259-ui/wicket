@@ -9,7 +9,7 @@ import { useNow, useVault, vaultContract, wavaxContract } from "@/hooks/useVault
 import { FAUCET, ONE_SHARE, VAULT, fuji } from "@/lib/config";
 import { exitVaultAbi } from "@/lib/contracts.generated";
 import { countdown, duration, fmt, parseAmount, toInput } from "@/lib/format";
-import { ConnectButton } from "./WalletButton";
+import { ConnectButton, WalletLine } from "./WalletButton";
 import { Card, Details, FieldButton, Notice, PrimaryButton, SecondaryButton, Segmented, TokenField, TxNote } from "./ui";
 
 /** Seconds past maturity before the page calls a request ready, so block time and this clock agree. */
@@ -141,19 +141,19 @@ export function EarnCard() {
   else if (mode === "withdraw")
     action = (
       <PrimaryButton disabled={tx.busy} onClick={withdraw}>
-        Withdraw {fmt(amount)} AVAX
+        Withdraw {fmt(amount)} AVAX as WAVAX
       </PrimaryButton>
     );
   else if (wrapAmount > 0n)
     action = (
       <PrimaryButton disabled={tx.busy} onClick={wrap}>
-        Wrap {fmt(wrapAmount)} AVAX
+        Wrap {fmt(wrapAmount)} AVAX into WAVAX first
       </PrimaryButton>
     );
   else if (needsApproval)
     action = (
       <PrimaryButton disabled={tx.busy} onClick={approve}>
-        Approve WAVAX (once)
+        Approve WAVAX once
       </PrimaryButton>
     );
   else
@@ -164,86 +164,89 @@ export function EarnCard() {
     );
 
   return (
-    <div className="flex flex-col gap-3">
-      <dl className="grid grid-cols-2 gap-2">
+    <div className="flex flex-col gap-8">
+      <dl className="grid grid-cols-2 border-y border-line">
         <Stat label="AVAX in the vault" value={fmt(total, 18, 4)} />
-        <Stat label="1 wEXIT is worth" value={fmt(v.sharePrice, 18, 6)} />
-        <Stat label="Ready for sellers" value={fmt(v.liquid, 18, 4)} />
-        <Stat label="In BENQI's queue" value={fmt(v.queued, 18, 4)} />
+        <Stat label="1 wEXIT is worth" value={fmt(v.sharePrice, 18, 6)} className="border-l pl-4" />
+        <Stat label="Ready for sellers" value={fmt(v.liquid, 18, 4)} className="border-t" />
+        <Stat label="In BENQI's queue" value={fmt(v.queued, 18, 4)} className="border-t border-l pl-4" />
       </dl>
 
-      <Card>
-        <Segmented
-          label="Deposit or withdraw"
-          options={[
-            { id: "deposit", label: "Deposit" },
-            { id: "withdraw", label: "Withdraw" },
-          ]}
-          value={mode}
-          onChange={(m) => {
-            setMode(m);
-            tx.reset();
-          }}
-        />
-        <TokenField
-          label={mode === "deposit" ? "You deposit" : "You withdraw"}
-          token="AVAX"
-          value={input}
-          onChange={(value) => {
-            setInput(value);
-            tx.reset();
-          }}
-          aside={
-            mode === "deposit" ? (
-              isConnected && <span>Balance {fmt(v.nativeBalance, 18, 4)}</span>
-            ) : v.maxWithdraw ? (
-              <FieldButton onClick={() => setInput(toInput(v.maxWithdraw ?? 0n))} title="All you can withdraw now">
-                Max
-              </FieldButton>
-            ) : null
-          }
-        />
-        {isConnected && (
-          <Details
-            rows={[
-              ["Your deposit", `${fmt(v.shares, 24, 4)} wEXIT = ${fmt(myValue, 18, 6)} AVAX`],
-              ["Withdrawable now", `${fmt(v.maxWithdraw, 18, 6)} AVAX`],
+      <div className="flex flex-col gap-4">
+        <Card>
+          <Segmented
+            label="Deposit or withdraw"
+            options={[
+              { id: "deposit", label: "Deposit" },
+              { id: "withdraw", label: "Withdraw" },
             ]}
+            value={mode}
+            onChange={(m) => {
+              setMode(m);
+              tx.reset();
+            }}
           />
-        )}
-        {problem && <Notice tone={amount === 0n ? "info" : "warn"}>{problem}</Notice>}
-        {action}
-        {onFuji && mode === "withdraw" && wavaxBalance > 0n && (
-          <SecondaryButton disabled={tx.busy} onClick={unwrap}>
-            Unwrap {fmt(wavaxBalance)} WAVAX into AVAX
-          </SecondaryButton>
-        )}
-        <TxNote state={tx.state} />
-      </Card>
+          <TokenField
+            label={mode === "deposit" ? "You deposit" : "You withdraw"}
+            token="AVAX"
+            value={input}
+            onChange={(value) => {
+              setInput(value);
+              tx.reset();
+            }}
+            aside={
+              mode === "deposit" ? (
+                isConnected && <span>Balance {fmt(v.nativeBalance, 18, 4)}</span>
+              ) : v.maxWithdraw ? (
+                <FieldButton onClick={() => setInput(toInput(v.maxWithdraw ?? 0n))} title="All you can withdraw now">
+                  Max
+                </FieldButton>
+              ) : null
+            }
+          />
+          {isConnected && (
+            <Details
+              rows={[
+                ["Your deposit", `${fmt(v.shares, 24, 4)} wEXIT = ${fmt(myValue, 18, 6)} AVAX`],
+                ["Withdrawable now", `${fmt(v.maxWithdraw, 18, 6)} AVAX`],
+              ]}
+            />
+          )}
+          {problem && <Notice tone={amount === 0n ? "info" : "warn"}>{problem}</Notice>}
+          <div className="flex flex-col gap-3">
+            {action}
+            {onFuji && mode === "withdraw" && wavaxBalance > 0n && (
+              <SecondaryButton disabled={tx.busy} onClick={unwrap}>
+                Unwrap {fmt(wavaxBalance)} WAVAX into AVAX
+              </SecondaryButton>
+            )}
+            <TxNote state={tx.state} />
+          </div>
+        </Card>
+        <WalletLine balance={v.nativeBalance} />
+      </div>
 
-      <Card>
+      <section aria-labelledby="queue-title" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-          <h2 className="text-[15px] font-semibold text-ink">BENQI queue</h2>
+          <h2 id="queue-title" className="text-[15px] font-semibold text-ink">
+            BENQI queue
+          </h2>
           <p className="text-[13px] text-muted">
             {v.cooldown !== undefined ? duration(v.cooldown) : "…"} on BENQI ·{" "}
             {v.queueSeconds !== undefined ? duration(v.queueSeconds) : "…"} in this demo
           </p>
         </div>
         {queue.length === 0 ? (
-          <p className="text-[13px] text-muted">Empty. Each sale adds a request here, with a countdown.</p>
+          <p className="border-y border-line py-3 text-[13px] text-muted">Empty. Each sale adds a request here, with a countdown.</p>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line border-y border-line">
             {queue.map((q) => (
-              <li key={q.key} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+              <li key={q.key} className="flex items-center justify-between gap-3 py-3 text-sm">
                 <span className="shrink-0 font-medium whitespace-nowrap tabular-nums">{fmt(q.amount)} AVAX</span>
                 {q.state === "waiting" && <span className="tabular-nums text-muted">ready in {countdown(q.left)}</span>}
-                {q.state === "ready" && (
-                  <span className="rounded-md bg-good-tint px-2 py-0.5 text-xs font-medium text-good">Ready to collect</span>
-                )}
+                {q.state === "ready" && <span className="font-medium text-good">Ready to collect</span>}
                 {q.state === "unfunded" && (
-                  <span className="rounded-md bg-warn-tint px-2 py-0.5 text-right text-xs font-medium text-warn">
-                    Matured, waiting for BENQI funding
-                  </span>
+                  <span className="text-right font-medium text-warn">Matured, waiting for BENQI funding</span>
                 )}
               </li>
             ))}
@@ -258,16 +261,17 @@ export function EarnCard() {
             <p className="text-[13px] text-muted">Connect a wallet on Fuji to press Collect. Anyone can.</p>
           ))}
         <TxNote state={collectTx.state} />
-      </Card>
+      </section>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+/** One number in the strip above the form, split from the others by thin lines. */
+function Stat({ label, value, className = "" }: { label: string; value: string; className?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
+    <div className={`min-w-0 border-line py-3.5 pr-4 ${className}`}>
       <dt className="text-[13px] text-muted">{label}</dt>
-      <dd className="mt-1 text-[17px] font-semibold tracking-tight tabular-nums text-ink">
+      <dd className="mt-1 text-xl font-semibold tracking-tight tabular-nums text-ink">
         {value} <span className="text-[13px] font-medium tracking-normal text-muted">AVAX</span>
       </dd>
     </div>

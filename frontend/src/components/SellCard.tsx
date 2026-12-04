@@ -10,8 +10,8 @@ import { FAUCET, ONE, SLIPPAGE_BPS, VAULT, fuji } from "@/lib/config";
 import { exitVaultAbi } from "@/lib/contracts.generated";
 import { duration, fmt, parseAmount, percent, toInput } from "@/lib/format";
 import { ArrowDownIcon } from "./icons";
-import { ConnectButton } from "./WalletButton";
-import { Card, Details, FieldButton, Notice, PrimaryButton, TokenField, TxNote } from "./ui";
+import { ConnectButton, WalletLine } from "./WalletButton";
+import { Card, DetailsFold, FieldButton, Notice, PrimaryButton, TokenField, TxNote } from "./ui";
 
 export function SellCard() {
   const v = useVault();
@@ -124,89 +124,101 @@ export function SellCard() {
   else if (shortfall > 0n)
     action = (
       <PrimaryButton disabled={tx.busy} onClick={mint}>
-        Get {fmt(shortfall)} test sAVAX
+        Get {fmt(shortfall)} test sAVAX first
       </PrimaryButton>
     );
   else if (needsApproval)
     action = (
       <PrimaryButton disabled={tx.busy} onClick={approve}>
-        Approve sAVAX (once)
+        Approve sAVAX once
       </PrimaryButton>
     );
   else
     action = (
       <PrimaryButton disabled={tx.busy || payout === undefined} onClick={sell}>
-        Sell now for {fmt(payout)} AVAX
+        Sell {fmt(shares)} sAVAX for {fmt(payout)} AVAX
       </PrimaryButton>
     );
 
   const receive = shares === 0n ? "0" : fmt(payout);
 
   return (
-    <Card>
-      <div className="grid grid-cols-2 gap-2">
-        <Route name="Wicket" wait="Now" fee={`Fee ${feePercent !== undefined ? `${feePercent}%` : "–"}`} chosen />
-        <Route name="BENQI queue" wait={v.cooldown !== undefined ? `In ${duration(v.cooldown)}` : "…"} fee="No fee" />
-      </div>
+    <div className="flex flex-col gap-4">
+      <Card>
+        <div className="relative flex flex-col gap-2">
+          <TokenField
+            label="You sell"
+            token="sAVAX"
+            value={input}
+            onChange={(value) => {
+              setInput(value);
+              tx.reset();
+            }}
+            aside={
+              <>
+                {isConnected && <span>Balance {fmt(v.savaxBalance)}</span>}
+                {maxShares ? (
+                  <FieldButton onClick={() => setInput(toInput(maxShares))} title="The largest sale the vault can take now">
+                    Max
+                  </FieldButton>
+                ) : null}
+              </>
+            }
+          />
+          <span className="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[10px] border border-line bg-surface text-muted">
+            <ArrowDownIcon />
+          </span>
+          <TokenField label="You receive" token="AVAX" value={receive} muted={shares === 0n || payout === undefined} />
+        </div>
 
-      <div className="relative flex flex-col gap-1">
-        <TokenField
-          label="You sell"
-          token="sAVAX"
-          value={input}
-          onChange={(value) => {
-            setInput(value);
-            tx.reset();
-          }}
-          aside={
-            <>
-              {isConnected && <span>Balance {fmt(v.savaxBalance)}</span>}
-              {maxShares ? (
-                <FieldButton onClick={() => setInput(toInput(maxShares))} title="The largest sale the vault can take now">
-                  Max
-                </FieldButton>
-              ) : null}
-            </>
-          }
-        />
-        <span className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border-4 border-surface bg-field text-muted">
-          <ArrowDownIcon />
-        </span>
-        <TokenField
-          label="You receive"
-          token="AVAX"
-          value={receive}
-          muted={shares === 0n || payout === undefined}
-          aside={isConnected ? <span>Balance {fmt(v.nativeBalance, 18, 4)}</span> : undefined}
-        />
-      </div>
+        <ul aria-label="Two ways to turn sAVAX into AVAX" className="flex flex-col gap-1.5 text-sm">
+          <Route name="Wicket" wait="now" fee={`fee ${feePercent !== undefined ? `${feePercent}%` : "…"}`} chosen />
+          <Route name="BENQI queue" wait={v.cooldown !== undefined ? `in ${duration(v.cooldown)}` : "…"} fee="no fee" />
+        </ul>
 
-      <Details
-        rows={[
-          ["BENQI rate", v.rate === undefined ? "…" : v.rate > 0n ? `1 sAVAX = ${fmt(v.rate, 18, 4)} AVAX` : "–"],
-          ["Fee to depositors", fee !== undefined ? `${fmt(fee, 18, 8)} AVAX` : shares > 0n ? "…" : "–"],
-          ["Largest sale now", maxShares !== undefined ? `${fmt(maxShares)} sAVAX` : "…"],
-          ["Slippage limit", percent(SLIPPAGE_BPS, 1)],
-        ]}
-      />
+        <div className="flex flex-col gap-2 border-t border-line pt-4">
+          {v.rate === 0n && (
+            <Notice tone="info">No test sAVAX exists on the mock yet, so there is no rate to quote. Your first test sAVAX mints 1:1.</Notice>
+          )}
+          {problem ? (
+            <Notice tone={shares === 0n ? "info" : "warn"}>{problem}</Notice>
+          ) : (
+            <p className="text-[15px] leading-6 text-pretty text-ink">
+              You get {fmt(payout)} AVAX in this transaction; the {fmt(fee, 18, 8)} AVAX fee goes to depositors.
+            </p>
+          )}
+          <DetailsFold
+            rows={[
+              ["BENQI rate", v.rate === undefined ? "…" : v.rate > 0n ? `1 sAVAX = ${fmt(v.rate, 18, 4)} AVAX` : "–"],
+              ["Largest sale now", maxShares !== undefined ? `${fmt(maxShares)} sAVAX` : "…"],
+              ["Slippage limit", percent(SLIPPAGE_BPS, 1)],
+            ]}
+          />
+        </div>
 
-      {v.rate === 0n && (
-        <Notice tone="info">No test sAVAX exists on the mock yet, so there is no rate to quote. Your first test sAVAX mints 1:1.</Notice>
-      )}
-      {problem && <Notice tone={shares === 0n ? "info" : "warn"}>{problem}</Notice>}
-      {action}
-      <TxNote state={tx.state} />
-    </Card>
+        <div className="flex flex-col gap-3">
+          {action}
+          <TxNote state={tx.state} />
+          <p className="text-[13px] leading-5 text-pretty text-muted">
+            If the payout falls more than {percent(SLIPPAGE_BPS, 1)} before your sale goes through, it is cancelled and your
+            sAVAX stays in your wallet.
+          </p>
+        </div>
+      </Card>
+      <WalletLine balance={v.nativeBalance} />
+    </div>
   );
 }
 
 /** One way to turn sAVAX into AVAX: through Wicket now, or through BENQI's queue later. */
 function Route({ name, wait, fee, chosen = false }: { name: string; wait: string; fee: string; chosen?: boolean }) {
   return (
-    <div className={`rounded-xl px-3.5 py-3 ${chosen ? "bg-accent-tint ring-1 ring-accent-strong ring-inset" : "bg-field"}`}>
-      <p className={`text-[13px] font-semibold ${chosen ? "text-accent-strong" : "text-muted"}`}>{name}</p>
-      <p className={`mt-1 text-xl font-semibold tracking-tight ${chosen ? "text-ink" : "text-muted"}`}>{wait}</p>
-      <p className="mt-0.5 text-[13px] text-muted tabular-nums">{fee}</p>
-    </div>
+    <li
+      className={`grid grid-cols-[minmax(0,1fr)_4.5rem_6.5rem] items-baseline gap-x-3 ${chosen ? "text-ink" : "text-muted"}`}
+    >
+      <span className={chosen ? "font-semibold" : undefined}>{name}</span>
+      <span>{wait}</span>
+      <span className="text-right">{fee}</span>
+    </li>
   );
 }

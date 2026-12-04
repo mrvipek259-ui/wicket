@@ -45,7 +45,7 @@ export function TabList({ className = "" }: { className?: string }) {
             onClick={() => setTab(t.id)}
             className={`relative flex h-11 items-center text-[15px] font-medium transition-colors sm:h-full ${
               selected
-                ? "text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-accent-strong"
+                ? "text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-ink"
                 : "text-muted hover:text-ink"
             }`}
           >
@@ -55,6 +55,12 @@ export function TabList({ className = "" }: { className?: string }) {
       })}
     </div>
   );
+}
+
+/** Shows its children only while `tab` is open, for text outside the tab panel such as the page title. */
+export function ForTab({ tab, children }: { tab: Tab; children: ReactNode }) {
+  const { tab: open } = use(TabContext);
+  return open === tab ? children : null;
 }
 
 export function TabPanel({ tab, children }: { tab: Tab; children: ReactNode }) {
