@@ -1,0 +1,2 @@
+# forge script dry runs (simulations without --broadcast)
+broadcast/*/*/dry-run/
