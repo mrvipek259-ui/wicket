@@ -3,7 +3,7 @@
   "event": "defi-hackathon-2026-12",
   "project": {
     "name": "Wicket",
-    "oneLiner": "Your sAVAX becomes AVAX now, not after BENQI's 48-hour unstaking queue. Depositors who take on the wait earn the fee.",
+    "oneLiner": "Sell your staked AVAX (sAVAX) for AVAX right now, instead of waiting 48 hours in BENQI's unstaking queue. Depositors supply that AVAX, wait in the queue in your place, and earn the fee.",
     "tracks": [
       "lending"
     ]

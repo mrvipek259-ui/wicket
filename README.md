@@ -1,13 +1,14 @@
 # Wicket
 
-**Your sAVAX becomes AVAX now, not after BENQI's 48-hour unstaking queue. Depositors who take on the wait earn the fee.**
+**Sell your staked AVAX (sAVAX) for AVAX right now, instead of waiting 48 hours in BENQI's unstaking queue. Depositors supply that AVAX, wait in the queue in your place, and earn the fee.**
 
-**Status:** working end to end on Avalanche Fuji. Live demo: https://wicket-rust.vercel.app
+> **What is sAVAX?** You stake AVAX with BENQI and get sAVAX, a token that earns staking rewards. To get AVAX back, BENQI makes you wait 48 hours. Wicket pays you that AVAX immediately for a small fee (from 0.066% of the sale).
 
-**Real vs mocked:** on Fuji, the vault ([`ExitVault`](https://testnet.snowtrace.io/address/0x96fcdd8936ef8b54654f060b2d7d1f45116600c5), verified source), WAVAX, the fee and the depositor shares are real. Only BENQI's sAVAX and its unstaking queue are a declared mock ([`MockStakedAvax`](https://testnet.snowtrace.io/address/0xea0610d499baddbbe37041dff8b2f54cb2365271)), because BENQI is not on Fuji. A mainnet-fork test runs the same vault code against real BENQI.
+<p align="center"><img src="docs/assets/sell.png" alt="Wicket Sell tab: 0.01 sAVAX in, 0.009993 AVAX out now at a 0.066% fee, versus BENQI's queue: 48 h, no fee" width="520"></p>
 
-<!-- Optional: a logo or a hero screenshot. Put images in docs/assets/. -->
-<!-- ![Screenshot](docs/assets/hero.png) -->
+**Try it:** https://wicket-rust.vercel.app (Avalanche Fuji testnet; Core or MetaMask; steps in [section 7](#7-demo)). No wallet? Type an amount on the site and you still see the exact quote. · **Video (2:27):** https://youtu.be/r31VHUpI_IY
+
+**What is real, what is a stand-in.** Live on Avalanche Fuji, a public test network: the vault ([`ExitVault`](https://testnet.snowtrace.io/address/0x96fcdd8936ef8b54654f060b2d7d1f45116600c5), source verified), the fee and the depositors' shares. BENQI is not deployed on Fuji, so a clearly labelled stand-in contract ([`MockStakedAvax`](https://testnet.snowtrace.io/address/0xea0610d499baddbbe37041dff8b2f54cb2365271)) plays BENQI's sAVAX and its queue, sped up from 48 hours to 3 minutes. The same vault code is also tested against the real BENQI contract on a local copy of Avalanche mainnet ("mainnet-fork" tests). Nothing is deployed on mainnet, and there is no admin key.
 
 ---
 
@@ -19,13 +20,13 @@
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
 | **Challenge / track** | Lending & Yield |
-| **Short description** | sAVAX is BENQI's liquid staking token on Avalanche. Turning it back into AVAX means waiting 48 hours in BENQI's unstaking queue, or selling on a DEX, where a large sale moves the price. Wicket is a vault that buys sAVAX at BENQI's own rate minus a fee (0.066% for the 48-hour wait, up to 0.16% more when the vault is busy), pays AVAX in the same transaction and waits in BENQI's queue itself; depositors supply the AVAX and earn the fee. |
+| **Short description** | sAVAX is BENQI's liquid staking token on Avalanche. Turning it back into AVAX means waiting 48 hours in BENQI's unstaking queue, or selling on a DEX, where a large sale moves the price. Wicket is a vault that buys sAVAX at BENQI's own rate minus a fee (0.066% for the 48-hour wait, up to 0.16% more as more of the vault's AVAX is waiting in BENQI's queue), pays AVAX in the same transaction and waits in BENQI's queue itself; depositors supply the AVAX and earn the fee. |
 | **Repository** | https://github.com/mrvipek259-ui/wicket |
 | **Live demo** | https://wicket-rust.vercel.app |
 | **Demo video** | https://youtu.be/r31VHUpI_IY (2 min 27 s) |
 | **Pitch deck** | N/A |
 | **Network** | Avalanche Fuji (43113) |
-| **L1 bonus claimed** | No |
+| **L1 bonus claimed** | No (Wicket runs on C-Chain, not on its own L1) |
 | **Tech stack** | Solidity, Foundry, OpenZeppelin ERC-4626, Next.js, wagmi, viem, Tailwind CSS, Vercel |
 | **Team** | [Marwa İpek](#14-team), solo builder |
 | **Status** | Working end to end on Fuji. BENQI's sAVAX is a declared mock there, because BENQI is not on Fuji ([section 13](#13-what-works-what-does-not)) |
@@ -359,6 +360,7 @@ runs the deploy script and the full flow on a Fuji fork with the real WAVAX.
 
 **Known limitations:**
 - On Fuji, BENQI is a declared mock: 1:1 rate, no rewards, and the 48-hour queue shortened to 180 seconds.
+- On Fuji the stand-in queue matures in 3 minutes, but the fee is still priced for BENQI's real 48-hour wait. So the share-price rise in the demo is one 48-hour fee earned in 3 minutes; the "about 12% a year" figure assumes BENQI's real 48-hour queue on mainnet.
 - Depositors can withdraw only liquid assets; the queued part comes back as BENQI pays (48 h on mainnet).
 - At most 30 open BENQI requests. Minimum-size sales can fill them and block new sales until BENQI pays them (see 8.1).
 - The fee is booked when the sale happens, so a deposit made just before a sale shares that fee without the wait (see 8.1).
