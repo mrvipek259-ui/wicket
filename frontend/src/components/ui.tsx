@@ -134,6 +134,26 @@ export function Details({ rows }: { rows: [label: string, value: ReactNode][] })
 }
 
 /** "Details" that opens the rows on a click. */
+/** Shows where a several-transaction flow stands, above its button: "Step 2 of 3 · ✓ Get test sAVAX · Approve · Sell". */
+export function StepLine({ steps, current }: { steps: string[]; current: number }) {
+  return (
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-5 text-muted">
+      <li className="font-medium text-ink">
+        Step {current + 1} of {steps.length}
+      </li>
+      {steps.map((step, i) => (
+        <li key={step} className={i < current ? "text-good" : i === current ? "text-ink" : undefined}>
+          <span aria-hidden className="mr-2 text-faint">
+            ·
+          </span>
+          {i < current && <span aria-label="done">✓ </span>}
+          {step}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function DetailsFold({ rows }: { rows: [label: string, value: ReactNode][] }) {
   return (
     <details className="group">

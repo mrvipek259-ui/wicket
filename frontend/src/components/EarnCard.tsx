@@ -10,7 +10,7 @@ import { FAUCET, ONE_SHARE, VAULT, fuji } from "@/lib/config";
 import { exitVaultAbi } from "@/lib/contracts.generated";
 import { countdown, duration, fmt, parseAmount, toInput } from "@/lib/format";
 import { ConnectButton, WalletLine } from "./WalletButton";
-import { Card, Details, FieldButton, Notice, PrimaryButton, SecondaryButton, Segmented, TokenField, TxNote } from "./ui";
+import { Card, Details, FieldButton, Notice, PrimaryButton, SecondaryButton, Segmented, StepLine, TokenField, TxNote } from "./ui";
 
 /** Seconds past maturity before the page calls a request ready, so block time and this clock agree. */
 const READY_BUFFER = 3;
@@ -214,6 +214,9 @@ export function EarnCard() {
           )}
           {problem && <Notice tone={amount === 0n ? "info" : "warn"}>{problem}</Notice>}
           <div className="flex flex-col gap-3">
+            {onFuji && mode === "deposit" && !problem && (
+              <StepLine steps={["Wrap AVAX", "Approve", "Deposit"]} current={wrapAmount > 0n ? 0 : needsApproval ? 1 : 2} />
+            )}
             {action}
             {onFuji && mode === "withdraw" && wavaxBalance > 0n && (
               <SecondaryButton disabled={tx.busy} onClick={unwrap}>

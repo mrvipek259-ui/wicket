@@ -11,7 +11,7 @@ import { exitVaultAbi } from "@/lib/contracts.generated";
 import { duration, fmt, parseAmount, percent, toInput } from "@/lib/format";
 import { ArrowDownIcon } from "./icons";
 import { ConnectButton, WalletLine } from "./WalletButton";
-import { Card, DetailsFold, FieldButton, Notice, PrimaryButton, TokenField, TxNote } from "./ui";
+import { Card, DetailsFold, FieldButton, Notice, PrimaryButton, StepLine, TokenField, TxNote } from "./ui";
 
 export function SellCard() {
   const v = useVault();
@@ -141,6 +141,8 @@ export function SellCard() {
     );
 
   const receive = shares === 0n ? "0" : fmt(payout);
+  const showSteps = isConnected && !!address && chainId === fuji.id && !problem;
+  const sellStep = shortfall > 0n ? 0 : needsApproval ? 1 : 2;
 
   return (
     <div className="flex flex-col gap-4">
@@ -184,7 +186,7 @@ export function SellCard() {
             <Notice tone={shares === 0n ? "info" : "warn"}>{problem}</Notice>
           ) : (
             <p className="text-[15px] leading-6 text-pretty text-ink">
-              You get {fmt(payout)} AVAX in this transaction; the {fmt(fee, 18, 8)} AVAX fee goes to depositors.
+              The sale pays you {fmt(payout)} AVAX in the same transaction; the {fmt(fee, 18, 8)} AVAX fee goes to depositors.
             </p>
           )}
           <DetailsFold
@@ -197,6 +199,7 @@ export function SellCard() {
         </div>
 
         <div className="flex flex-col gap-3">
+          {showSteps && <StepLine steps={["Get test sAVAX", "Approve", "Sell"]} current={sellStep} />}
           {action}
           <TxNote state={tx.state} />
           <p className="text-[13px] leading-5 text-pretty text-muted">
