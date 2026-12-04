@@ -203,7 +203,11 @@ export function EarnCard() {
               mode === "deposit" ? (
                 isConnected && <span>Balance {fmt(v.nativeBalance, 18, 4)}</span>
               ) : v.maxWithdraw ? (
-                <FieldButton onClick={() => setInput(toInput(v.maxWithdraw ?? 0n))} title="All you can withdraw now">
+                <FieldButton
+                  // every decimal, so Max withdraws all of it and leaves no dust in the vault
+                  onClick={() => setInput(toInput(v.maxWithdraw ?? 0n, 18))}
+                  title="All you can withdraw now"
+                >
                   Max
                 </FieldButton>
               ) : null
