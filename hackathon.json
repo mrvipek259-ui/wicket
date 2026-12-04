@@ -35,7 +35,7 @@
     },
     {
       "name": "MockStakedAvax",
-      "role": "Declared mock of BENQI sAVAX, because BENQI is not deployed on Fuji. Same interface, revert strings and withdrawal funding formula as BENQI; 1:1 rate, no rewards; the 48-hour queue matures in 180 seconds (x960).",
+      "role": "Declared mock of BENQI sAVAX, because BENQI is not deployed on Fuji. Implements the part of BENQI's interface that the vault uses, with the same revert strings and withdrawal funding formula; 1:1 rate, no rewards; the 48-hour queue matures in 180 seconds (x960).",
       "chainId": 43113,
       "address": "0xea0610d499baddbbe37041dff8b2f54cb2365271",
       "deployTx": "0xcc35675c3eccf5f2ca97dc740de032947a5014a60e581c514f0f53310460ab29",
@@ -50,7 +50,7 @@
     }
   ],
   "mocked": [
-    "BENQI sAVAX withdrawal queue on Fuji: MockStakedAvax (0xea0610d499baddbbe37041dff8b2f54cb2365271) mirrors the mainnet StakedAvax interface, revert strings and withdrawal funding formula; 1:1 rate with no rewards; maturity accelerated x960 (48 h becomes 180 s). Real BENQI integration is covered by a mainnet-fork test against sAVAX 0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE."
+    "BENQI sAVAX withdrawal queue on Fuji: MockStakedAvax (0xea0610d499baddbbe37041dff8b2f54cb2365271) implements the part of the mainnet StakedAvax interface that the vault uses, with the same revert strings and withdrawal funding formula; 1:1 rate with no rewards; maturity accelerated x960 (48 h becomes 180 s). Real BENQI integration is covered by a mainnet-fork test against sAVAX 0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE."
   ],
   "aiTools": "Claude Code: smart contracts and frontend"
 }
