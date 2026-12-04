@@ -1,34 +1,8 @@
-<!--
-╔══════════════════════════════════════════════════════════════════════════╗
-  DEFI HACKATHON TEMPLATE · 4Vision × Team1 Türkiye · Avalanche
+# Wicket
 
-  How to use it:
-  1. Fork https://github.com/Zireaelst/defi-hackathon-template (fork, do not
-     "Use this template": the jury links your project to the event through
-     the fork). Rename the fork to your project's name if you like.
-  2. Build your project in the fork from kickoff, 2 Dec 2026 19:00 Istanbul.
-     No code from before kickoff and no existing projects; the oldest
-     project commit and every deployment must be after kickoff.
-  3. Fill in every section of this README and hackathon.json. Replace each
-     "TODO" with real content. A section that does not apply gets "N/A" plus
-     one line saying why.
-  4. Before you submit: no "TODO" may be left in this file, and every
-     contract and transaction you list must be found on chain. Check with:
-       node scripts/check-submission.mjs
-  5. Delete this comment block and the participant notice below.
+**Your sAVAX becomes AVAX now, not after BENQI's 48-hour unstaking queue. Depositors who take on the wait earn the fee.**
 
-  The jury reads this README first and often only this README. If something
-  is not written here, assume the jury will not know it.
-  A filled-in example lives in docs/EXAMPLE_README.md.
-╚══════════════════════════════════════════════════════════════════════════╝
--->
-
-> [!IMPORTANT]
-> **Participant?** Fork this repo, build your project in the fork and fill in this README and `hackathon.json`. Full instructions are in [docs/PARTICIPANT_GUIDE.md](docs/PARTICIPANT_GUIDE.md), the rules are in [HACKATHON.md](https://avax-defi-hackathon.vercel.app/HACKATHON.md), and a filled-in example is in [docs/EXAMPLE_README.md](docs/EXAMPLE_README.md). Delete this notice when you start.
-
-# TODO: Project name
-
-**TODO: One sentence that says what the project does and for whom.**
+**Status:** in development; live demo and contracts by 5 Dec, 16:30 Istanbul.
 
 <!-- Optional: a logo or a hero screenshot. Put images in docs/assets/. -->
 <!-- ![Screenshot](docs/assets/hero.png) -->
