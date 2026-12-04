@@ -111,7 +111,7 @@ export function SellCard() {
       (receipt) => {
         const [sold] = parseEventLogs({ abi: exitVaultAbi, eventName: "Sold", logs: receipt.logs });
         if (!sold) return undefined;
-        return `${fmt(sold.args.payout)} AVAX is in your wallet. The ${fmt(sold.args.fee, 18, 8)} AVAX fee went to depositors: earned, waiting in BENQI's queue.`;
+        return `Done: ${fmt(sold.args.payout)} AVAX is in your wallet. Nothing to wait for: the vault waits in BENQI's queue, and the ${fmt(sold.args.fee, 18, 8)} AVAX fee goes to depositors.`;
       },
     );
   };
