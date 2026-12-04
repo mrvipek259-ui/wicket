@@ -6,6 +6,18 @@ import {ExitVault} from "../../src/ExitVault.sol";
 import {IStakedAvax} from "../../src/interfaces/IStakedAvax.sol";
 import {IWAVAX} from "../../src/interfaces/IWAVAX.sol";
 
+/// @notice BENQI's role-gated admin functions. The tests call them from the addresses that hold each role on the
+///         fork (read with getRoleMember), the way BENQI's own admin would.
+interface IBenqiAdmin {
+    function ROLE_PAUSE() external view returns (bytes32);
+    function ROLE_RESUME() external view returns (bytes32);
+    function getRoleMember(bytes32 role, uint256 index) external view returns (address);
+    function paused() external view returns (bool);
+    function pause() external;
+    function resume() external;
+    function setCooldownPeriod(uint256 newCooldownPeriod) external;
+}
+
 /// @notice ExitVault against the REAL BENQI sAVAX on a fork of Avalanche C-Chain mainnet at a pinned block.
 ///         Read-only: nothing is sent to mainnet. Skipped when MAINNET_RPC_URL is unset.
 ///         Run: MAINNET_RPC_URL=https://api.avax.network/ext/bc/C/rpc forge test --match-path 'test/fork/*' -vv
@@ -103,6 +115,104 @@ contract BenqiMainnetForkTest is Test {
         assertEq(vault.liquidAssets(), initial + fee);
         assertEq(vault.queuedAssets(), 0);
         assertEq(WAVAX.balanceOf(address(vault)), initial + fee);
+    }
+
+    /// @notice BENQI pauses sAVAX. A sale reverts as a whole, so the seller keeps their sAVAX; collect() reverts and the
+    ///         queued AVAX waits; deposits and withdrawals of liquid assets keep working, because they call no paused
+    ///         BENQI function. Once BENQI resumes, collect() pays the request.
+    function test_benqiPause_saleReverts_collectWaits_liquidStillMoves_onRealBenqi() public {
+        if (!forked) vm.skip(true);
+        IBenqiAdmin benqi = IBenqiAdmin(address(SAVAX));
+
+        _deposit(vault, 300 ether);
+        uint256 shares = _stake(100 ether);
+        vm.startPrank(seller);
+        SAVAX.approve(address(vault), shares);
+        vault.sellSAvax(shares / 2, 0);
+        vm.stopPrank();
+        IStakedAvax.WithdrawalRequest[] memory r = vault.openRequests();
+        assertEq(r.length, 1);
+
+        vm.prank(benqi.getRoleMember(benqi.ROLE_PAUSE(), 0));
+        benqi.pause();
+        assertTrue(benqi.paused());
+
+        // a sale reverts as a whole: the seller keeps their sAVAX and the vault pays nothing
+        uint256 rest = SAVAX.balanceOf(seller);
+        uint256 sellerAvax = seller.balance;
+        uint256 assetsBefore = vault.totalAssets();
+        vm.prank(seller);
+        vm.expectRevert(bytes("Pausable: paused"));
+        vault.sellSAvax(rest, 0);
+        assertEq(SAVAX.balanceOf(seller), rest, "seller keeps sAVAX");
+        assertEq(seller.balance, sellerAvax, "no AVAX moved");
+        assertEq(vault.totalAssets(), assetsBefore);
+
+        // the request matures and BENQI funds it, but collect() reverts while BENQI is paused
+        vm.warp(r[0].startedAt + SAVAX.cooldownPeriod());
+        vm.deal(address(SAVAX), address(SAVAX).balance + r[0].avaxAmount);
+        vm.expectRevert(bytes("Pausable: paused"));
+        vault.collect();
+        assertEq(vault.queuedAssets(), r[0].avaxAmount, "the AVAX waits in BENQI's queue");
+
+        // deposits and withdrawals of liquid assets still work
+        address other = makeAddr("other depositor");
+        vm.deal(other, 10 ether);
+        vm.startPrank(other);
+        WAVAX.deposit{value: 10 ether}();
+        WAVAX.approve(address(vault), 10 ether);
+        vault.deposit(10 ether, other);
+        vm.stopPrank();
+        uint256 maxOut = vault.maxWithdraw(depositor);
+        assertGt(maxOut, 0);
+        vm.prank(depositor);
+        vault.withdraw(maxOut, depositor, depositor);
+        assertEq(WAVAX.balanceOf(depositor), maxOut, "depositor withdrew liquid AVAX during the pause");
+
+        // BENQI resumes: collect() pays the request
+        vm.prank(benqi.getRoleMember(benqi.ROLE_RESUME(), 0));
+        benqi.resume();
+        assertEq(vault.collect(), r[0].avaxAmount);
+        assertEq(vault.queuedAssets(), 0);
+    }
+
+    /// @notice BENQI lengthens the cooldown from 48 to 72 hours after a sale. The open request matures 24 hours later
+    ///         (the depositors' time risk), and the next sale is priced with the new value.
+    function test_benqiCooldownChange_openRequestMaturesLater_nextSalePricedWithNewValue_onRealBenqi() public {
+        if (!forked) vm.skip(true);
+        IBenqiAdmin benqi = IBenqiAdmin(address(SAVAX));
+
+        _deposit(vault, 300 ether);
+        uint256 shares = _stake(100 ether);
+        uint256 half = shares / 2;
+        (, uint256 feeAt48h,) = vault.quoteSell(half); // empty queue: no utilization premium
+
+        vm.startPrank(seller);
+        SAVAX.approve(address(vault), shares);
+        vault.sellSAvax(half, 0);
+        vm.stopPrank();
+        IStakedAvax.WithdrawalRequest[] memory r = vault.openRequests();
+        uint256 assetsAfterSale = vault.totalAssets();
+
+        vm.prank(benqi.getRoleMember(bytes32(0), 0)); // DEFAULT_ADMIN_ROLE
+        benqi.setCooldownPeriod(72 hours);
+        assertEq(SAVAX.cooldownPeriod(), 72 hours);
+        assertEq(vault.totalAssets(), assetsAfterSale, "the sale's fee is already booked");
+
+        // 48 hours after the sale, BENQI has funded the request but it is not mature under the new cooldown
+        vm.warp(r[0].startedAt + 48 hours);
+        vm.deal(address(SAVAX), address(SAVAX).balance + r[0].avaxAmount);
+        assertEq(vault.collect(), 0, "the request now matures at 72 hours");
+        assertEq(vault.queuedAssets(), r[0].avaxAmount);
+
+        vm.warp(r[0].startedAt + 72 hours);
+        assertEq(vault.collect(), r[0].avaxAmount);
+        assertEq(vault.queuedAssets(), 0);
+        assertEq(vault.totalAssets(), assetsAfterSale, "collect() moves AVAX from the queue to liquid, value unchanged");
+
+        // with the queue empty again, the same sale costs 1.5 times the fee: 72 hours instead of 48
+        (, uint256 feeAt72h,) = vault.quoteSell(half);
+        assertApproxEqAbs(feeAt72h, feeAt48h * 3 / 2, 2);
     }
 
     function test_gas_collect_withMaxOpenRequests_onRealBenqi() public {

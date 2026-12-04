@@ -23,14 +23,14 @@ Accounting: `totalAssets = liquid (WAVAX + native AVAX) + queued (AVAX of the va
 git submodule update --init --recursive   # once, after cloning
 cd contracts
 forge build
-forge test          # unit, fuzz and gas tests; needs no RPC (fork tests are skipped)
+forge test          # unit, fuzz, invariant and gas tests; needs no RPC (fork tests are skipped)
 forge test -vv --match-contract ExitVaultGasTest   # gas numbers with the request slots full
 ```
 
 Fork tests (read-only, nothing is sent to any network):
 
 ```sh
-# real BENQI sAVAX on a C-Chain mainnet fork at block 102173507
+# real BENQI sAVAX on a C-Chain mainnet fork at block 102173507: sale, queue and collect, BENQI pausing, a longer cooldown
 MAINNET_RPC_URL=https://api.avax.network/ext/bc/C/rpc forge test --match-path 'test/fork/*' -vv
 # Deploy.s.sol plus the full flow on a Fuji fork with Fuji's real WAVAX
 FUJI_RPC_URL=https://api.avax-test.network/ext/bc/C/rpc forge test --match-path 'test/fork/*' -vv
