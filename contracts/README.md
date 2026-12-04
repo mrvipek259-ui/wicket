@@ -1,11 +1,12 @@
 # contracts/
 
-Put your Solidity project here (Foundry or Hardhat). A minimal Foundry setup:
+Foundry project for Wicket's smart contracts (Solidity 0.8.28, EVM `shanghai`, optimizer 200 runs).
+
+Dependencies are git submodules under `lib/`: forge-std and OpenZeppelin Contracts v5.7.0.
 
 ```sh
-forge init --no-git contracts && cd contracts
-forge install OpenZeppelin/openzeppelin-contracts --no-git
-forge test -vvv
+git submodule update --init --recursive   # after cloning the repo
+cd contracts
+forge build
+forge test
 ```
-
-Deploy to Fuji and verify (see HACKATHON.md, Procedure step 1), then add every contract to `hackathon.json` → `deployments` and to README section 3.
