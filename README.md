@@ -109,7 +109,7 @@ An idea you had earlier is fine. Open-source libraries, frameworks and
 starter kits are fine; list them. AI use is unlimited; say how you used it.
 -->
 
-- **First commit of the project:** 4 Dec 2026, 13:26 TRT (UTC+3), [`72e459a`](https://github.com/mrvipek259-ui/wicket/commit/72e459ae503dfcfc37af08c1e617560960bdbaeb). The three commits before it (30 Nov 2026) are the event template's. Both contracts were deployed on 4 Dec 2026 (section 3.1).
+- **First commit of the project:** 4 Dec 2026, 13:26 TRT (UTC+3), [`b6f8ad5`](https://github.com/mrvipek259-ui/wicket/commit/b6f8ad5cbeb840422c31efb5c2b7318ab72d8665). The three commits before it (30 Nov 2026) are the event template's. Both contracts were deployed on 4 Dec 2026 (section 3.1). Before the repository went public, the author e-mail of our commits was changed to GitHub's noreply address; dates, messages and code are unchanged, so the Foundry broadcast files still name the earlier commit hashes.
 - **Open-source libraries / starter kits:** [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) v5.7.0 (`ERC4626`, `ERC20`, `SafeERC20`, `Math`, `ReentrancyGuard`), [forge-std](https://github.com/foundry-rs/forge-std), `create-next-app` (Next.js 16 with Tailwind CSS), [wagmi](https://wagmi.sh), [viem](https://viem.sh) and TanStack Query. BENQI's interface (`IStakedAvax`) was written from BENQI's verified source; no BENQI code was copied.
 - **How you used AI:** Claude Code wrote the contracts, the Foundry tests, the deploy script, the frontend and this README, and read BENQI's verified source and mainnet state with read-only calls. Every deployment, onchain transaction and push needed the builder's explicit approval.
 
