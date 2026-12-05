@@ -13,6 +13,8 @@
 - **Stand-in for BENQI:** BENQI is not deployed on Fuji, so a clearly labelled contract ([`MockStakedAvax`](https://testnet.snowtrace.io/address/0xea0610d499baddbbe37041dff8b2f54cb2365271)) plays sAVAX and its queue. The 48-hour wait is shortened to 3 minutes so the demo fits in one sitting.
 - **Tested against the real BENQI:** the same vault code is tested against the real BENQI contract on a local copy of Avalanche mainnet ("mainnet-fork" tests). Nothing is deployed on mainnet, and there is no admin key.
 
+**Check it yourself:** [the sale in the demo video](https://testnet.snowtrace.io/tx/0xb7d4acdfb55810bf72af02d7cabb4ea4a13b92e04197becd48fcde0000167170) (0.01 sAVAX in, 0.0099934 AVAX out, same transaction), [the Collect after it](https://testnet.snowtrace.io/tx/0x374cdcba0379188d12d34f9a4b8087764dcb213ca82dd71d159c58f382cb0cf1) (1 `wEXIT` from 1.000098 to 1.000131 AVAX) and `forge test` in `contracts/` (section 11).
+
 ---
 
 ## 1. At a glance
@@ -23,7 +25,7 @@
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
 | **Challenge / track** | Lending & Yield (depositors earn the exit fee on the AVAX they supply) |
-| **Short description** | sAVAX is BENQI's liquid staking token on Avalanche. Turning it back into AVAX means waiting 48 hours in BENQI's unstaking queue, or selling on a DEX, where a large sale moves the price. Wicket is a vault that buys sAVAX at BENQI's own rate minus a small fee, pays AVAX in the same transaction and waits in BENQI's queue itself; depositors supply the AVAX and earn the fee. The fee is 0.066% for the 48-hour wait, plus up to 0.16% that rises as more of the vault's AVAX is waiting in the queue. |
+| **Short description** | sAVAX is BENQI's liquid staking token on Avalanche. Turning it back into AVAX means waiting 48 hours in BENQI's unstaking queue, or selling on a DEX, where a large sale moves the price. Wicket is a vault that buys sAVAX at BENQI's own rate minus a small fee, pays AVAX in the same transaction and waits in BENQI's queue itself; depositors supply the AVAX and earn the fee. The fee is 0.066% for the 48-hour wait, plus a premium under 0.16% that rises as more of the vault's AVAX is waiting in the queue. |
 | **Repository** | https://github.com/mrvipek259-ui/wicket |
 | **Live demo** | https://wicket-rust.vercel.app |
 | **Demo video** | https://youtu.be/r31VHUpI_IY (2 min 27 s) |
@@ -48,7 +50,7 @@ list them if you used them.
 
 **Did you use the partner's products?** Yes: Avalanche C-Chain (Fuji for the contracts, mainnet read-only for BENQI) and the Core wallet. DT Cloud and Boundless: no, because Wicket has no backend and no AI component.
 
-**What Avalanche does in this product:** Wicket is built around an Avalanche-native asset. sAVAX is BENQI's liquid staking token: you stake AVAX through BENQI and receive sAVAX, whose value in AVAX grows with staking rewards. About 23.56 million AVAX are staked through it (`totalPooledAvax()` on [BENQI's sAVAX contract](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE), read on 4 Dec 2026). The vault calls that contract on C-Chain directly: it prices sAVAX with BENQI's `getPooledAvaxByShares` and `cooldownPeriod`, queues it with `requestUnlock` and collects the AVAX with `redeem`. Sellers are paid in native AVAX.
+**What Avalanche does in this product:** Wicket is built around an Avalanche-native asset. sAVAX is BENQI's liquid staking token: you stake AVAX through BENQI and receive sAVAX, whose value in AVAX grows with staking rewards. About 23.56 million AVAX are staked through it (`totalPooledAvax()` on [BENQI's sAVAX contract](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE), read on 4 Dec 2026). The vault is written against that contract: it prices sAVAX with BENQI's `getPooledAvaxByShares` and `cooldownPeriod`, queues it with `requestUnlock` and collects the AVAX with `redeem`. The mainnet-fork tests make these calls on BENQI's real contract; on Fuji the vault makes them on the declared mock. Sellers are paid in native AVAX.
 
 **What you would lose on another EVM chain:** the product itself. sAVAX lives on Avalanche C-Chain, and BENQI's unstaking queue exists only there, so on another chain there is no queue for the vault to wait in. The pattern (buy a liquid staking token at its issuer's rate, then wait in the issuer's queue) could be rebuilt for another chain's token, but that would be a different integration.
 
@@ -74,7 +76,7 @@ and the explorer for verified source. If your project deploys nothing, write
 
 | Network | Contract / purpose | Address | Explorer link | Verified source |
 |---|---|---|---|---|
-| Avalanche Fuji (43113) | `ExitVault`: the Wicket vault. ERC-4626, asset WAVAX, share `wEXIT` (24 decimals). Buys sAVAX at BENQI's rate minus a fee, pays native AVAX in the same transaction, queues the sAVAX in BENQI and collects the AVAX after the cooldown. | `0x96fcdd8936ef8b54654f060b2d7d1f45116600c5` | [Snowtrace](https://testnet.snowtrace.io/address/0x96fcdd8936ef8b54654f060b2d7d1f45116600c5) | Yes |
+| Avalanche Fuji (43113) | `ExitVault`: the Wicket vault. ERC-4626, asset WAVAX, share `wEXIT` (24 decimals). Buys sAVAX at BENQI's rate minus a fee, pays native AVAX in the same transaction, queues the sAVAX in BENQI's unstaking queue (on Fuji, the declared mock below) and collects the AVAX after the cooldown. | `0x96fcdd8936ef8b54654f060b2d7d1f45116600c5` | [Snowtrace](https://testnet.snowtrace.io/address/0x96fcdd8936ef8b54654f060b2d7d1f45116600c5) | Yes |
 | Avalanche Fuji (43113) | `MockStakedAvax`: **declared mock** of BENQI's sAVAX, because BENQI is not deployed on Fuji. Implements the part of BENQI's interface that the vault uses, with the same revert strings and withdrawal funding formula; 1:1 rate, no rewards; the 48-hour queue matures in 180 seconds (x960). | `0xea0610d499baddbbe37041dff8b2f54cb2365271` | [Snowtrace](https://testnet.snowtrace.io/address/0xea0610d499baddbbe37041dff8b2f54cb2365271) | Yes |
 
 - **Deploy transactions:** [`ExitVault`](https://testnet.snowtrace.io/tx/0x5bd276e370cd7fa0777aa9e8af6ec0fd820e2aae934cc78dcbf5046f94fa263a) and [`MockStakedAvax`](https://testnet.snowtrace.io/tx/0xcc35675c3eccf5f2ca97dc740de032947a5014a60e581c514f0f53310460ab29), both in Fuji block 62084970 on 4 Dec 2026.
@@ -97,7 +99,7 @@ and the explorer for verified source. If your project deploys nothing, write
 | A depositor seeds the vault: deposits 0.2 WAVAX and receives `wEXIT` shares | Avalanche Fuji | [tx 0x7da9…5949](https://testnet.snowtrace.io/tx/0x7da9fb68e7402e99e5b49156dddb94b78668ff860244338224218ccbc6845949) |
 | A holder gets test sAVAX from the mock: 0.021 AVAX in, 0.021 sAVAX out at the mock's 1:1 rate | Avalanche Fuji | [tx 0x2aa3…0cc6](https://testnet.snowtrace.io/tx/0x2aa347474680b92bf0671370b06647aab1e1135f682ad05c938fec4d446e0cc6) |
 | The holder sells 0.02 sAVAX and receives 0.0199868 AVAX in the same transaction. The 0.00001315 AVAX fee stays in the vault, and the vault queues the 0.02 sAVAX in the mock's unstaking queue | Avalanche Fuji | [tx 0x6f81…73df](https://testnet.snowtrace.io/tx/0x6f81c515f86c5c9f66e95a4c16af6e25f539d89c98af75051c0706674b0273df) |
-| 180 seconds later, `collect()` brings the 0.02 AVAX back into the vault. Anyone can call it. 1 `wEXIT` is now worth 1.0000657 AVAX | Avalanche Fuji | [tx 0x34e8…c8a0](https://testnet.snowtrace.io/tx/0x34e8610923e6f8815382ffcef361227b63f3e050fe92b215c2d52d168bf3c8a0) |
+| After the 180-second wait (this call came 228 s after the sale), `collect()` brings the 0.02 AVAX back into the vault. Anyone can call it. 1 `wEXIT` is now worth 1.0000657 AVAX | Avalanche Fuji | [tx 0x34e8…c8a0](https://testnet.snowtrace.io/tx/0x34e8610923e6f8815382ffcef361227b63f3e050fe92b215c2d52d168bf3c8a0) |
 | From the live site with the Core wallet, a depositor wraps 0.01 AVAX into WAVAX, approves the vault once, then deposits it and receives 0.009999 `wEXIT` | Avalanche Fuji | [tx 0x173c…f090](https://testnet.snowtrace.io/tx/0x173ca824ec79157b705b1b66925f3d49361a810cf450270d1f39331e1ffef090) |
 | The same depositor withdraws 0.009999 AVAX, paid in WAVAX, and unwraps it into AVAX in the next transaction | Avalanche Fuji | [tx 0x2fc3…f54f](https://testnet.snowtrace.io/tx/0x2fc30fcaccfaaac4a15d88000d13342e9682f542d7715fcdfbb8c7f15ce7f54f) |
 | In the demo video, from the live site with a new Core account: the holder sells 0.01 sAVAX and receives 0.0099934 AVAX in the same transaction. The 0.000006575 AVAX fee stays in the vault, and the vault queues the 0.01 sAVAX in the mock's unstaking queue | Avalanche Fuji | [tx 0xb7d4…7170](https://testnet.snowtrace.io/tx/0xb7d4acdfb55810bf72af02d7cabb4ea4a13b92e04197becd48fcde0000167170) |
@@ -127,7 +129,7 @@ starter kits are fine; list them. AI use is unlimited; say how you used it.
 
 An sAVAX holder who needs AVAX today, to repay a loan, unwind a leveraged position or take another trade, has two ways out:
 
-1. **Wait in BENQI's unstaking queue.** `requestUnlock` burns the sAVAX and fixes the AVAX amount, which can be claimed after `cooldownPeriod()`, 172,800 seconds (48 hours) on 4 Dec 2026, and only once BENQI has funded the request. No staking rewards accrue while waiting. On 4 Dec 2026, requests for 170,924 AVAX were open in this queue (`outstandingWithdrawalAvax()` on [BENQI's sAVAX contract](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE)).
+1. **Wait in BENQI's unstaking queue.** `requestUnlock` burns the sAVAX and fixes the AVAX amount, which can be claimed after `cooldownPeriod()`, 172,800 seconds (48 hours) on 4 Dec 2026, and only once BENQI has funded the request. No staking rewards accrue while waiting. On 4 Dec 2026, requests for 170,924 AVAX were open in this queue (`outstandingWithdrawalAvax()` on [BENQI's sAVAX contract](https://snowtrace.io/address/0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE)). BENQI cut this wait from 15 days to 48 hours on 24 Nov 2026, and in the 11 days since, holders asked to unstake 546,769 AVAX, about 50,000 AVAX a day (readings in section 15).
 2. **Sell on a DEX.** The sAVAX/WAVAX pools usually trade close to BENQI's rate, but size moves the price. Chaos Labs found the market rate generally within 0.2% of BENQI's over six months, with gaps of up to 0.5% that it traced to a few large trades; for example, a single 14.79K sAVAX sale, when the pool held $7M, temporarily pushed the market rate away from BENQI's ([Chaos Labs on the Aave governance forum, September 2025](https://governance.aave.com/t/arfc-savax-ltv-lt-adjustment/23080), in a proposal on sAVAX's collateral settings on Aave).
 
 So a small holder is served well enough, while a large holder has to choose between two days of waiting and a price that depends on the pool. Solana has the same problem and an answer for it: Sanctum pays out instantly from a reserve, typically for about 0.1%, instead of the 2–3 day unstaking wait ([Sanctum's guide, 14 Jan 2026](https://sanctum.so/blog/how-to-unstake-solana-lsts-instant-vs-delayed-guide)).
@@ -137,12 +139,12 @@ So a small holder is served well enough, while a large holder has to choose betw
 Wicket is an ERC-4626 vault (the standard for tokenized vaults: deposit an asset, receive shares) that takes on BENQI's wait for the seller.
 
 1. **The seller** opens the Sell tab and enters an amount of sAVAX. The page shows what Wicket pays now next to what BENQI's queue pays in 48 hours, and one button walks through the steps: approve the vault once, then sell.
-2. **The vault** (`sellSAvax`) values the sAVAX at BENQI's own rate, keeps the fee and pays the rest in native AVAX in the same transaction. It then queues the sAVAX in BENQI with `requestUnlock`; BENQI fixes the AVAX amount at that moment.
+2. **The vault** (`sellSAvax`) values the sAVAX at BENQI's own rate and queues it in BENQI with `requestUnlock`; BENQI fixes the AVAX amount at that moment. The vault keeps the fee and, as the last step of the same transaction, pays the rest in native AVAX.
 3. **When the 48 hours are over,** anyone can call `collect()` (the Collect button on the Earn tab). BENQI pays the AVAX into the vault, which wraps it back into WAVAX.
 4. **Depositors** put in AVAX (the app wraps it into WAVAX), receive `wEXIT` shares and earn every fee. They can withdraw the liquid part at any time; at least 20% of the vault stays liquid after every sale.
 
 **What makes it different:**
-- **The price does not come from a market.** Wicket pays BENQI's rate minus a fee set by the wait and by how much of the vault is already in the queue, not by the size of the sale. The seller sees the payout before signing and sets a minimum (`minAvaxOut`).
+- **The price does not come from a market.** Wicket pays BENQI's rate minus a fee set by the wait and by how much of the vault is already in the queue, not by the size of the sale. The seller sees the payout before signing, and the app sends the quote minus 0.5% as the minimum (`minAvaxOut`): if the payout falls further before the sale is mined, the sale reverts.
 - **The vault never sells sAVAX.** It waits in BENQI's queue and receives BENQI's full amount, so depositors take no market risk on sAVAX; their risk is BENQI paying late or not at all (section 8.1). There is no owner, no admin and no upgrade: every parameter is fixed in the constructor (section 3.1).
 
 **Business model:** sellers pay the fee and depositors earn it. The fee is 12% a year for BENQI's 48-hour cooldown, which is 0.066% of a sale, plus 0.20% × the share of the vault already in the queue (under 0.16%, because a sale cannot push that share above 80%). Example with an empty queue: sAVAX worth 100 AVAX at BENQI's rate pays 99.934 AVAX now, instead of 100 AVAX after 48 hours in BENQI's queue, and 0.066 AVAX goes to depositors. AVAX waiting in the queue therefore earns about 12% a year plus the premium; idle AVAX earns nothing, so the depositors' return depends on how much sAVAX is sold. Today the whole fee goes to depositors. Planned, not implemented: 10% of each fee to the protocol.
@@ -207,7 +209,7 @@ flowchart LR
 **Design decisions:**
 - **BENQI's rate, not a market price.** The vault pays what BENQI itself will pay after the queue, minus the fee. There is no oracle to manipulate, and depositors never sell sAVAX at a discount.
 - **The fee is booked at the sale.** `totalAssets()` counts queued requests at the AVAX amount BENQI fixed, so the share price rises by the fee when the sale happens, not when the AVAX arrives. The caps limit the front-running this allows (section 8.1).
-- **No admin, one code path for Fuji and mainnet.** Every parameter is `immutable` and nothing is upgradeable. The vault calls only BENQI's argument-less `redeem()`, because BENQI's request indexes shift when a request is paid. Only the sAVAX address in the constructor changes between Fuji and mainnet: the mock implements the part of BENQI's interface that the vault uses.
+- **No admin, one code path for Fuji and mainnet.** Every parameter is `immutable` and nothing is upgradeable. The vault calls only BENQI's argument-less `redeem()`, because BENQI's request indexes shift when a request is paid. Only the constructor addresses change between Fuji and mainnet (WAVAX and sAVAX): the mock implements the part of BENQI's interface that the vault uses.
 
 ### 8.1 Security and risks
 
@@ -224,7 +226,7 @@ valid answer; an empty row is not.
 | Liquidation / insolvency / bad debt | No liquidation: nothing is borrowed. Solvency: payouts come only from liquid assets. What remains is BENQI not paying the queued AVAX (see "What if" below) | Payout ≤ liquid assets; one sale ≤ 50% of liquid; utilization ≤ 80% after a sale | `test_sell_revertsWithoutLiquidity`, `test_avaxUsdDrop40Percent_shareValueInAvaxUnchanged_vaultSolvent`, `invariant_everyWeiIsAccountedFor` |
 | Access control (admin, upgrade, pause) | No admin | No owner, no setters, no pause, no proxy; every parameter is `immutable`. `collect()` is open to anyone and always pays the vault | `test_constructor_setsParameters`, `test_collect_byStranger_paysTheVault` |
 | Decimals and rounding | Yes | WAVAX and sAVAX have 18 decimals, vault shares 24 (`_decimalsOffset` 6). The fee is computed with `Math.mulDiv` and rounded up once; ERC-4626 conversions round in the vault's favor | `testFuzz_quoteSell_feeMathRoundingAndMonotonic`, `testFuzz_roundTrips_neverProfit`, `invariant_sharePriceNeverFalls` |
-| Front-running / MEV | Seller: yes. Depositor: accepted risk | The seller sets `minAvaxOut`; the sale reverts if the payout falls below it, for example because the rate or utilization moved. A depositor could deposit just before a large sale and withdraw right after, taking part of that sale's fee without the wait. The gain is less than that one fee, which is about 0.066% to 0.23% of a sale, and one sale pays out at most 50% of liquid AVAX | `test_sell_revertsOnSlippage` |
+| Front-running / MEV | Seller: yes. Depositor: accepted risk | The app sends `minAvaxOut` = the quote minus 0.5%; the sale reverts if the payout falls below it, for example because the rate or utilization moved. A depositor could deposit just before a large sale and withdraw right after, taking part of that sale's fee without the wait. The gain is less than that one fee, which is about 0.066% to 0.23% of a sale, and one sale pays out at most 50% of liquid AVAX | `test_sell_revertsOnSlippage` |
 | First-depositor / share inflation (vaults) | Yes | Virtual shares and assets (`_decimalsOffset` 6); the Fuji vault was also seeded with 0.2 WAVAX | `test_firstDepositorDonationAttack_doesNotProfit`, `testFuzz_donationAttack_neverProfits` |
 
 **What if…** BENQI, the market or other users behave badly:
@@ -233,13 +235,13 @@ valid answer; an empty row is not.
 |---|---|---|
 | BENQI has not funded a matured request yet | `collect()` does not revert: BENQI's `redeem()` skips the request and pays nothing. The request stays open and a later `collect()` pays it | `test_collect_maturedButUnfunded_paysNothing_thenFundingArrives`; on real BENQI: `test_sellQueueCollect_onRealBenqi` (mainnet fork) |
 | BENQI lengthens the cooldown | Past sales keep the fee they were priced with (the live `cooldownPeriod()` at sale time); the next sale is priced with the new value. Open requests mature later, so depositors wait longer: this time risk is theirs | `test_benqiCooldownChange_openRequestMaturesLater_nextSalePricedWithNewValue_onRealBenqi` (mainnet fork: BENQI's admin sets 72 hours), `test_cooldownChangedAfterSale_feeUsedSaleTimeValue_maturityFollowsNewValue`, `test_cooldownChange_appliesToOpenRequests` (mock) |
-| BENQI pauses sAVAX | A sale reverts as a whole (BENQI's `requestUnlock` and transfers are `whenNotPaused`), so the seller keeps their sAVAX. `collect()` reverts and the queued AVAX waits until BENQI resumes; then `collect()` pays it. Deposits and withdrawals of liquid assets keep working, because they call no paused BENQI function | `test_benqiPause_saleReverts_collectWaits_liquidStillMoves_onRealBenqi` (mainnet fork: the accounts holding BENQI's pause and resume roles pause, then resume) |
+| BENQI pauses sAVAX | A sale reverts as a whole (BENQI reverts with `Pausable: paused`, as the fork test shows), so the seller keeps their sAVAX. `collect()` reverts and the queued AVAX waits until BENQI resumes; then `collect()` pays it. Deposits and withdrawals of liquid assets keep working, because they call no paused BENQI function | `test_benqiPause_saleReverts_collectWaits_liquidStillMoves_onRealBenqi` (mainnet fork: the accounts holding BENQI's pause and resume roles pause, then resume) |
 | BENQI upgrades sAVAX (it is a proxy) | Every sale checks that BENQI fixed exactly the quoted amount, or reverts (`UnexpectedUnlockAmount`). The implementation is `0x97F85201…6c82` both at the fork tests' block and on 4 Dec 2026 | `test_sell_revertsIfBenqiFixesADifferentAmount` |
-| BENQI never pays the queued AVAX | Depositors lose the AVAX still in the queue. This counterparty risk is what the fee pays depositors for | None: accepted risk |
-| Many sellers arrive at once | One sale pays out at most 50% of liquid AVAX and cannot push utilization above 80%. `maxSaleAvaxValue()` returns the largest sale that passes; a larger one reverts with a named error. Nothing is paid partially | `test_sell_revertsAboveMaxSaleShare`, `test_sell_utilizationCap_oneWeiOverReverts_justUnderPasses`, `testFuzz_maxSaleAvaxValue_sellingItPasses_onePercentMoreFails`, `invariant_salesFailOnlyOnALimit` |
+| BENQI never pays the queued AVAX | Depositors lose the AVAX still in the queue. The fee pays depositors for the 48-hour wait; it is not insurance against this | None: accepted risk |
+| Many sellers arrive at once | One sale pays out at most 50% of liquid AVAX and cannot push utilization above 80%. `maxSaleAvaxValue()` returns a sale size that always passes (it leaves the fee out, so a slightly larger sale can still pass); a sale 1% larger reverts with a named error (`SaleTooLarge` or `UtilizationCapExceeded`). Nothing is paid partially | `test_sell_revertsAboveMaxSaleShare`, `test_sell_utilizationCap_oneWeiOverReverts_justUnderPasses`, `testFuzz_maxSaleAvaxValue_sellingItPasses_onePercentMoreFails`, `invariant_salesFailOnlyOnALimit` |
 | Depositors rush to withdraw | Withdrawals pay from liquid assets only. The 20% reserve keeps liquidity after every sale; the queued part comes back when requests mature (48 h on BENQI) and anyone calls `collect()` | `test_reserve_salesBlockedByTheCap_depositorStillWithdrawsAllLiquid`, `testFuzz_reserve_atLeast20PercentLiquidAfterEverySale`, `invariant_everySaleLeaves20PercentLiquid`, `test_withdrawAndRedeem_beyondLiquid_revert` |
 | AVAX/USD falls 40% | Nothing changes in AVAX terms: the vault holds and owes only AVAX, borrows nothing and has no liquidation | `test_avaxUsdDrop40Percent_shareValueInAvaxUnchanged_vaultSolvent` |
-| sAVAX's rate changes after a sale | The open request's AVAX amount was fixed by BENQI at `requestUnlock` | `test_requestUnlock_burnsSharesAndFixesAmount` (mock) |
+| sAVAX's rate changes after a sale | The open request's AVAX amount was fixed by BENQI at `requestUnlock` | `test_requestUnlock_burnsSharesAndFixesAmount` (mock: the amount is stored at `requestUnlock`; no test changes the rate after a sale) |
 | sAVAX trades below BENQI's rate on DEXes | Sellers come to Wicket. The vault still pays BENQI's rate minus the fee and receives BENQI's full amount after the queue, so depositors earn the fee; the caps limit how much liquidity gets locked | None needed: no market price is read |
 | Someone fills all 30 open-request slots | New sales revert (`TooManyOpenRequests`) until BENQI pays requests through `collect()`, which frees their slots (48 h on BENQI, 180 s on Fuji). Deposits, withdrawals and `collect()` keep working; `collect()` with 30 open requests costs 1.26M gas on real BENQI. Each slot costs the attacker one fee and gas; `minSaleAvax` (0.001 AVAX on Fuji, for the demo) sets the smallest sale | `test_sell_revertsWhenTooManyOpenRequests_untilCollected`, `test_gas_collect_withMaxOpenRequests_onRealBenqi` (mainnet fork) |
 | BENQI's request indexes shift (swap-and-pop on payout) | The vault stores no index and calls only the argument-less `redeem()` | `test_indexShift_afterSwapAndPop_redeemAllStillCollectsEverything` (mock), `test_collect_paysEveryMaturedRequest_skipsImmature` |
@@ -253,7 +255,7 @@ valid answer; an empty row is not.
 - `collect()` leaves `totalAssets()` unchanged;
 - every wei is accounted for: `totalAssets()` equals deposits plus fees minus withdrawals, the queue holds what was sold and not yet collected, the vault holds no sAVAX, and open requests stay within the cap.
 
-To check that the rules catch bugs, three bugs were put into the vault one at a time, each for one run: no utilization check, `maxSaleAvaxValue()` ignoring the request cap, and withdrawals paying 1 wei too much. Each run failed.
+To check that the rules catch bugs, three bugs were put into the vault one at a time, each for one run: no utilization check, `maxSaleAvaxValue()` ignoring the request cap, and withdrawals paying 1 wei too much. Each run failed (recorded in commit `f5bf86c`; the bugs are not kept in the repo).
 
 **Static analysis:** `forge lint src` (Foundry 1.8.3), 4 Dec 2026: 18 warnings, each reviewed:
 - `ExitVault`, 2 × `reentrancy-events`: the `Sold` and `Collected` events come after the WAVAX and BENQI calls. Both functions are `nonReentrant`, so no other vault event can come in between.
@@ -331,6 +333,8 @@ FUJI_RPC_URL=https://api.avax-test.network/ext/bc/C/rpc forge test --match-path 
 
 runs the deploy script and the full flow on a Fuji fork with the real WAVAX.
 
+Last run on 5 Dec 2026: 74 passed with no RPC set; with both RPCs set, all 81 passed, including the 5 tests against real BENQI sAVAX.
+
 ## 12. Project structure
 
 ```text
@@ -354,12 +358,12 @@ runs the deploy script and the full flow on a Fuji fork with the real WAVAX.
 | Feature | Status | Notes |
 |---|---|---|
 | Sell sAVAX, get AVAX in the same transaction (`sellSAvax`) | ✅ Working | On Fuji against the declared mock; on a mainnet fork against real BENQI |
-| Price and limits (`quoteSell`, `maxSaleAvaxValue`) | ✅ Working | Read-only views: payout, fee and the largest sale that passes |
+| Price and limits (`quoteSell`, `maxSaleAvaxValue`) | ✅ Working | Read-only views: payout, fee and a sale size that always passes |
 | Queue in BENQI and collect (`requestUnlock`, `collect`) | ✅ Working | 180 s on Fuji (mock), 48 h on BENQI; anyone can call `collect()` |
 | Depositor side (ERC-4626 `deposit`, `mint`, `withdraw`, `redeem`) | ✅ Working | Withdrawals are limited to liquid assets |
 | BENQI sAVAX on Fuji | 🧪 Mocked | `MockStakedAvax`, declared, because BENQI is not on Fuji: 1:1 rate, no rewards, 180 s maturity |
 | Integration with real BENQI sAVAX | ✅ Working on a mainnet fork | `test_sellQueueCollect_onRealBenqi`, plus BENQI pausing sAVAX and lengthening its cooldown; nothing is deployed on mainnet |
-| Frontend and live demo | ✅ Working | https://wicket-rust.vercel.app (`frontend/`, Next.js and wagmi/viem on Vercel) reads and writes the Fuji contracts. A sale, a Collect, a deposit and a withdrawal were made with this frontend and the Core wallet; the deposit and the withdrawal are in section 3.2 |
+| Frontend and live demo | ✅ Working | https://wicket-rust.vercel.app (`frontend/`, Next.js and wagmi/viem on Vercel) reads and writes the Fuji contracts. A sale, a Collect, a deposit and a withdrawal were made with this frontend and the Core wallet; section 3.2 lists the deposit, the withdrawal, and the sale and Collect from the demo video |
 
 **Known limitations:**
 - On Fuji, BENQI is a declared mock: 1:1 rate, no rewards, and the 48-hour queue shortened to 180 seconds.
@@ -391,11 +395,11 @@ whatever format you like, or delete the section.
 **Questions judges usually ask** (HACKATHON.md, procedure step 6):
 
 1. **Which parts of the demo run on real contracts, and which on mock data?** The vault (`ExitVault`), WAVAX, the fee and the depositor shares are real contracts on Fuji. Only BENQI's sAVAX and its queue are a declared mock (`MockStakedAvax`), because BENQI is not on Fuji; the mainnet-fork tests run the same vault against real BENQI.
-2. **What is the biggest security risk, and how did you handle it?** BENQI not paying the AVAX the vault queued: depositors would lose that part, which is the risk the fee pays them for; a sale cannot push the queued share above 80%, and every sale checks that BENQI fixed exactly the quoted amount. The contract has no admin or upgrade path, and reentrancy, rounding and BENQI's pause are covered by tests and a Slither review (section 8.1).
-3. **Who uses this first, and how do they solve the problem today?** An sAVAX holder who needs AVAX today, to repay a loan, unwind a leveraged position or take another trade. Today they wait 48 hours in BENQI's unstaking queue, or sell on a DEX, where a large sale moves the price (section 5).
-4. **Why Avalanche? What would you lose on another EVM chain?** The product itself: sAVAX lives on Avalanche C-Chain, BENQI's unstaking queue exists only there, and the vault calls BENQI's contract directly to price, queue and collect (section 2).
+2. **What is the biggest security risk, and how did you handle it?** BENQI not paying the AVAX the vault queued: depositors would lose that part. The fee pays them for the 48-hour wait, not as insurance against that; a sale cannot push the queued share above 80%, and every sale checks that BENQI fixed exactly the quoted amount. The contract has no admin or upgrade path, and reentrancy, rounding and BENQI's pause are covered by tests and a Slither review (section 8.1).
+3. **Who uses this first, and how do they solve the problem today?** An sAVAX holder who needs AVAX today, to repay a loan, unwind a leveraged position or take another trade. Today they wait 48 hours in BENQI's unstaking queue, or sell on a DEX, where a large sale moves the price (section 5). Since BENQI cut its wait from 15 days to 48 hours on 24 Nov 2026, holders have asked to unstake about 547,000 AVAX in 11 days, about 50,000 AVAX a day.
+4. **Why Avalanche? What would you lose on another EVM chain?** The product itself: sAVAX lives on Avalanche C-Chain, BENQI's unstaking queue exists only there, and the vault is written against BENQI's contract to price, queue and collect (on Fuji it calls the declared mock; the mainnet-fork tests call BENQI itself), using BENQI's 48-hour queue, live since 24 Nov 2026 (section 2).
 5. **Why your own L1 instead of C-Chain?** N/A: there is no own L1. sAVAX and BENQI's queue live on C-Chain.
-6. **How does it make money?** Sellers pay a fee, 0.066% for the 48-hour wait plus up to 0.16% when the vault is busy, and today all of it goes to depositors. Planned, not implemented: 10% of each fee to the protocol.
+6. **How does it make money?** Sellers pay a fee, 0.066% for the 48-hour wait plus under 0.16% when the vault is busy, and today all of it goes to depositors. Planned, not implemented: 10% of each fee to the protocol. Fees grow with the exit flow: since 24 Nov 2026, about 50,000 AVAX a day has been requested for unstaking from BENQI (section 5).
 7. **What existed before kickoff, and what did you build this week?** Before kickoff, only the event template and the open-source libraries in section 4. The contracts, tests, deploy script, frontend and README were built at the event; the first project commit and both deployments are from 4 Dec 2026.
 8. **Will you keep building after the hackathon, and how much time can the team give it?** Yes, about 5 hours a week, if a prize or a grant covers the audit and the mainnet launch.
 9. **What do you want to achieve in the next 3 months, and what do you need for it?** An independent audit of `ExitVault`, then a launch on C-Chain mainnet against real BENQI with low caps. That needs a budget for the audit and a conversation with BENQI, whose contract can change the cooldown and is upgradeable.
@@ -413,6 +417,8 @@ whatever format you like, or delete the section.
 ```bash
 cast call 0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE "outstandingWithdrawalAvax()(uint256)" --rpc-url https://api.avax.network/ext/bc/C/rpc
 ```
+
+**Since BENQI's upgrade of 24 Nov 2026.** `cooldownPeriod()` returned 1,296,000 s (15 days) at block 101247074 and 172,800 s (48 hours) from block 101247075 (24 Nov 2026, 09:59 UTC). `totalWithdrawalAvaxRequested()` returned 264,860 AVAX at block 101247075 and 811,629 AVAX at block 102278246 (5 Dec 2026, 10:14 UTC): 546,769 AVAX requested in 11 days.
 
 The Fuji values are on the explorer links in section 3. Sources outside the chain: [Chaos Labs on the Aave governance forum](https://governance.aave.com/t/arfc-savax-ltv-lt-adjustment/23080) (September 2025) and [Sanctum's unstaking guide](https://sanctum.so/blog/how-to-unstake-solana-lsts-instant-vs-delayed-guide) (14 Jan 2026).
 

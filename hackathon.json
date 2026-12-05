@@ -27,7 +27,7 @@
   "deployments": [
     {
       "name": "ExitVault",
-      "role": "The Wicket vault. ERC-4626, asset WAVAX, share wEXIT (24 decimals). Buys sAVAX at BENQI's rate minus a fee, pays native AVAX in the same transaction, queues the sAVAX in BENQI and collects the AVAX after the cooldown.",
+      "role": "The Wicket vault. ERC-4626, asset WAVAX, share wEXIT (24 decimals). Buys sAVAX at BENQI's rate minus a fee, pays native AVAX in the same transaction, queues the sAVAX in BENQI's unstaking queue (on Fuji, the declared mock MockStakedAvax) and collects the AVAX after the cooldown.",
       "chainId": 43113,
       "address": "0x96fcdd8936ef8b54654f060b2d7d1f45116600c5",
       "deployTx": "0x5bd276e370cd7fa0777aa9e8af6ec0fd820e2aae934cc78dcbf5046f94fa263a",
@@ -59,7 +59,7 @@
       "txHash": "0x6f81c515f86c5c9f66e95a4c16af6e25f539d89c98af75051c0706674b0273df"
     },
     {
-      "what": "180 seconds later, collect() brings the 0.02 AVAX back into the vault (anyone can call it); 1 wEXIT is now worth 1.0000657 AVAX",
+      "what": "After the 180-second wait (this call came 228 s after the sale), collect() brings the 0.02 AVAX back into the vault (anyone can call it); 1 wEXIT is now worth 1.0000657 AVAX",
       "chainId": 43113,
       "txHash": "0x34e8610923e6f8815382ffcef361227b63f3e050fe92b215c2d52d168bf3c8a0"
     },
@@ -85,7 +85,7 @@
     }
   ],
   "mocked": [
-    "BENQI sAVAX withdrawal queue on Fuji: MockStakedAvax (0xea0610d499baddbbe37041dff8b2f54cb2365271) implements the part of the mainnet StakedAvax interface that the vault uses, with the same revert strings and withdrawal funding formula; 1:1 rate with no rewards; maturity accelerated x960 (48 h becomes 180 s). Real BENQI integration is covered by mainnet-fork tests against sAVAX 0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE: sale, queue and collect, BENQI pausing sAVAX, and a longer cooldown."
+    "BENQI sAVAX on Fuji (the token, its rate and its withdrawal queue): MockStakedAvax (0xea0610d499baddbbe37041dff8b2f54cb2365271) implements the part of the mainnet StakedAvax interface that the vault uses, with the same revert strings and withdrawal funding formula; 1:1 rate with no rewards; maturity accelerated x960 (48 h becomes 180 s). Real BENQI integration is covered by mainnet-fork tests against sAVAX 0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE: sale, queue and collect, BENQI pausing sAVAX, and a longer cooldown."
   ],
   "aiTools": "Claude Code: contracts, Foundry tests, deploy script, frontend and README; every deployment, onchain transaction and push was approved by the builder"
 }
