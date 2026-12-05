@@ -6,6 +6,13 @@ export const mainnet = avalanche;
 
 export const FUJI_RPC = "https://api.avax-test.network/ext/bc/C/rpc";
 export const MAINNET_RPC = "https://api.avax.network/ext/bc/C/rpc";
+// Public endpoints tried in order when the one above refuses a request, for example with HTTP 429 when
+// many people on one network share its rate limit. All of them send CORS headers for browser reads.
+export const FUJI_RPC_BACKUPS = [
+  "https://avalanche-fuji-c-chain-rpc.publicnode.com",
+  "https://rpc.ankr.com/avalanche_fuji",
+] as const;
+export const MAINNET_RPC_BACKUPS = ["https://avalanche-c-chain-rpc.publicnode.com"] as const;
 export const EXPLORER = "https://testnet.snowtrace.io";
 export const FAUCET = "https://build.avax.network/console/primary-network/faucet";
 export const REPO = "https://github.com/mrvipek259-ui/wicket";
